@@ -1,6 +1,7 @@
 import { Lock } from 'lucide-react';
 import { CardTemplate, CardType, DEFAULT_CARD_IMAGE, resolveCardImage } from '@/constants';
 import { getRarity, type Rarity } from '@/hooks/useCollection';
+import { useLongPress } from '@/hooks/useLongPress';
 import { useI18n } from '@/i18n';
 
 interface Props {
@@ -9,6 +10,8 @@ interface Props {
   /** Copies the player owns; when provided, shows availability and lock state */
   owned?: number;
   onClick?: () => void;
+  /** Long press / right click opens the card detail view. */
+  onInspect?: (def: CardTemplate) => void;
   disabled?: boolean;
   small?: boolean;
 }
@@ -26,20 +29,27 @@ const RARITY_TEXT: Record<Rarity, string> = {
   legendario: 'text-yellow-300',
 };
 
-export default function DeckCardThumb({ def, quantity, owned, onClick, disabled, small }: Props) {
+export default function DeckCardThumb({ def, quantity, owned, onClick, onInspect, disabled, small }: Props) {
   const { t, cardName, cardDescription } = useI18n();
+  const { handlers: pressHandlers, consumeClick } = useLongPress(onInspect ? () => onInspect(def) : undefined);
   const tipo = TYPE_STYLES[def.tipo] ? def.tipo : 'programador';
   const style = TYPE_STYLES[tipo];
   const rarity = getRarity(def);
   const locked = owned !== undefined && owned === 0;
   const interactive = !!onClick && !disabled;
   const Root = onClick ? 'button' : 'div';
+  const handleClick = () => {
+    if (consumeClick() || disabled) return;
+    onClick?.();
+  };
 
+  // aria-disabled instead of disabled: disabled buttons swallow the pointer events the long press needs
   return (
     <Root
-      {...(onClick ? { type: 'button' as const, onClick, disabled } : {})}
+      {...(onClick ? { type: 'button' as const, onClick: handleClick, 'aria-disabled': disabled } : {})}
+      {...pressHandlers}
       title={locked ? t('decks.thumb.lockedTitle') : cardDescription(def)}
-      className={`relative w-full ${small ? 'p-1.5' : 'p-2'} rounded-lg border-2 ${style.border} bg-[hsl(220,18%,10%)]/80 backdrop-blur-sm text-left transition-all
+      className={`relative w-full ${small ? 'p-1.5' : 'p-2'} rounded-lg border-2 ${style.border} bg-[hsl(220,18%,10%)]/80 backdrop-blur-sm text-left transition-all select-none
         ${locked ? 'grayscale opacity-45' : ''}
         ${interactive ? 'hover:border-emerald-300/70 hover:bg-[hsl(220,18%,13%)] active:scale-[0.98]' : ''}
         ${onClick && disabled ? 'cursor-not-allowed' : ''}

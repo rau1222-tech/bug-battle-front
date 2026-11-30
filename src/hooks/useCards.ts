@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CARD_DEFINITIONS, SKILLS, type CardTemplate, type CardType, type Skill } from '@/constants';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -9,6 +9,8 @@ export function useCards() {
   const [skills, setSkills] = useState<Record<number, Skill>>(SKILLS);
   const [gachaWeightById, setGachaWeightById] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,7 +93,7 @@ export function useCards() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [version]);
 
-  return { cards, skills, gachaWeightById, loading };
+  return { cards, skills, gachaWeightById, loading, reload };
 }

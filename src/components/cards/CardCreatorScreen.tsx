@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import BackButton from '@/components/ui/BackButton';
 import { useCards } from '@/hooks/useCards';
 import { useCardCreate, type SkillConfigInput } from '@/hooks/useCardCreate';
-import { RARITY_COLORS, RARITY_GACHA_WEIGHT, RARITY_LABELS, type Rarity } from '@/hooks/useCollection';
+import { getRarity, RARITY_COLORS, RARITY_GACHA_WEIGHT, RARITY_LABELS, type Rarity } from '@/hooks/useCollection';
 import { useI18n } from '@/i18n';
 import type { CardTemplate, CardType } from '@/constants';
 import CardPreview from './CardPreview';
@@ -22,9 +22,14 @@ const EMPTY_SKILL: SkillConfigInput = {
 };
 
 export default function CardCreatorScreen({ onBack }: Props) {
-  const { t, cardType } = useI18n();
-  const { skills } = useCards();
-  const { createCard, creating } = useCardCreate();
+  const { t, cardType, cardName } = useI18n();
+  const { cards, skills, reload } = useCards();
+  const { createCard, updateCard, saving } = useCardCreate();
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = editingId ? cards.find((c) => c.id === editingId) ?? null : null;
+  const sortedCards = useMemo(() => [...cards].sort((a, b) => cardName(a).localeCompare(cardName(b))), [cards, cardName]);
+  const [fileInputKey, setFileInputKey] = useState(0);
 
   const [nombre, setNombre] = useState('');
   const [tipo, setTipo] = useState<CardType>('programador');
@@ -49,11 +54,11 @@ export default function CardCreatorScreen({ onBack }: Props) {
     corduraMax: tipo === 'consumible' ? undefined : corduraMax,
     descripcion,
     gachaPeso: RARITY_GACHA_WEIGHT[rareza],
-    image: imageMode === 'url' ? imageUrl : imageFile ? URL.createObjectURL(imageFile) : undefined,
+    image: imageMode === 'url' ? imageUrl : imageFile ? URL.createObjectURL(imageFile) : editing?.image,
     habilidades: habilidades
       .filter((h) => h.skillId !== null)
       .map((h) => [h.skillId as number, h.potencia, h.coste, h.duracion]),
-  }), [nombre, tipo, rareza, potencia, coste, ataqueCoste, corduraMax, descripcion, imageMode, imageUrl, imageFile, habilidades]);
+  }), [nombre, tipo, rareza, potencia, coste, ataqueCoste, corduraMax, descripcion, imageMode, imageUrl, imageFile, habilidades, editing?.image]);
 
   const updateSkill = (index: number, next: SkillConfigInput) => {
     setHabilidades((current) => current.map((item, idx) => (idx === index ? next : item)));
@@ -63,7 +68,8 @@ export default function CardCreatorScreen({ onBack }: Props) {
     setHabilidades((current) => current.filter((_, idx) => idx !== index));
   };
 
-  const resetForm = (form: HTMLFormElement) => {
+  const resetForm = () => {
+    setEditingId(null);
     setNombre('');
     setTipo('programador');
     setRareza('comun');
@@ -75,33 +81,71 @@ export default function CardCreatorScreen({ onBack }: Props) {
     setImageMode('url');
     setImageUrl('');
     setImageFile(null);
+    setFileInputKey((k) => k + 1);
     setHabilidades([]);
-    // The file input is uncontrolled, so it has to be cleared through the native form reset.
-    form.reset();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const loadCard = (card: CardTemplate) => {
+    setEditingId(card.id);
+    setNombre(card.nombre);
+    setTipo(card.tipo);
+    setRareza(getRarity(card));
+    setDescripcion(card.descripcion);
+    setCoste(card.coste);
+    setPotencia(card.potencia ?? 1);
+    setAtaqueCoste(card.ataqueCoste ?? 1);
+    setCorduraMax(card.corduraMax ?? 2);
+    setImageMode('url');
+    setImageUrl(card.image ?? '');
+    setImageFile(null);
+    setFileInputKey((k) => k + 1);
+    setHabilidades(card.habilidades.map(([skillId, potencia, coste, duracion]) => ({
+      skillId,
+      accionTipo: skills[skillId]?.accionTipo ?? EMPTY_SKILL.accionTipo,
+      potencia,
+      coste,
+      duracion,
+    })));
+  };
+
+  const handleSelectCard = (id: string) => {
+    const card = cards.find((c) => c.id === id);
+    if (card) loadCard(card);
+    else resetForm();
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.currentTarget;
+    const input = {
+      nombre,
+      tipo,
+      rareza,
+      potencia: tipo === 'consumible' ? undefined : potencia,
+      coste,
+      ataqueCoste: tipo === 'consumible' ? undefined : ataqueCoste,
+      corduraMax: tipo === 'consumible' ? undefined : corduraMax,
+      descripcion,
+      // Upload mode without a new file keeps the current image
+      imageUrl: imageMode === 'url' ? imageUrl : editing?.image,
+      imageFile: imageMode === 'upload' ? imageFile : null,
+      habilidades,
+    };
     try {
-      await createCard({
-        nombre,
-        tipo,
-        rareza,
-        potencia: tipo === 'consumible' ? undefined : potencia,
-        coste,
-        ataqueCoste: tipo === 'consumible' ? undefined : ataqueCoste,
-        corduraMax: tipo === 'consumible' ? undefined : corduraMax,
-        descripcion,
-        imageUrl: imageMode === 'url' ? imageUrl : undefined,
-        imageFile: imageMode === 'upload' ? imageFile : null,
-        habilidades,
-      });
-      toast.success(t('cards.created', { name: nombre.trim() }));
-      resetForm(form);
+      if (editing) {
+        await updateCard(editing.id, {
+          ...input,
+          gachaPeso: getRarity(editing) === rareza ? editing.gachaPeso : undefined,
+        });
+        toast.success(t('cards.updated', { name: nombre.trim() }));
+      } else {
+        await createCard(input);
+        toast.success(t('cards.created', { name: nombre.trim() }));
+        resetForm();
+      }
+      reload();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('cards.createError'));
+      toast.error(error instanceof Error ? error.message : t(editing ? 'cards.updateError' : 'cards.createError'));
     }
   };
 
@@ -114,13 +158,38 @@ export default function CardCreatorScreen({ onBack }: Props) {
         <div className="flex items-center justify-between mb-3 gap-2">
           <BackButton onClick={onBack} color="cyan" />
           <h1 className="font-display text-sm sm:text-lg text-cyan-100 tracking-wider text-glow-blue">
-            {t('cards.title')}
+            {editing ? t('cards.editTitle') : t('cards.title')}
           </h1>
           <div className="w-20" />
         </div>
 
         <div className="grid lg:grid-cols-[1.3fr_0.7fr] gap-4 items-start">
           <form onSubmit={handleSubmit} className="rounded-lg border border-cyan-500/20 bg-[hsl(220,20%,8%)]/90 backdrop-blur-md p-4 space-y-4">
+            <div className="flex items-end gap-2 pb-3 border-b border-cyan-500/15">
+              <div className="flex-1 min-w-0">
+                <label className="block text-xs font-body text-cyan-200/80 mb-1">{t('cards.editExisting')}</label>
+                <select
+                  value={editingId ?? ''}
+                  onChange={(e) => handleSelectCard(e.target.value)}
+                  className="w-full h-10 rounded bg-[hsl(220,15%,12%)] border border-cyan-800/30 px-3 text-sm text-cyan-100"
+                >
+                  <option value="">{t('cards.newCardOption')}</option>
+                  {sortedCards.map((c) => (
+                    <option key={c.id} value={c.id}>{cardName(c)}</option>
+                  ))}
+                </select>
+              </div>
+              {editing && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="h-10 px-3 rounded bg-[hsl(220,15%,12%)] border border-cyan-800/30 text-[10px] font-display tracking-wider text-cyan-200 hover:border-cyan-500/50"
+                >
+                  {t('cards.newCard')}
+                </button>
+              )}
+            </div>
+
             <div className="grid sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-body text-cyan-200/80 mb-1">{t('cards.name')}</label>
@@ -247,6 +316,7 @@ export default function CardCreatorScreen({ onBack }: Props) {
                 <div>
                   <label className="block text-xs font-body text-cyan-200/80 mb-1">{t('cards.imageFile')}</label>
                   <input
+                    key={fileInputKey}
                     type="file"
                     accept="image/*"
                     onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
@@ -288,10 +358,12 @@ export default function CardCreatorScreen({ onBack }: Props) {
 
             <button
               type="submit"
-              disabled={creating}
+              disabled={saving}
               className="w-full h-11 rounded-md bg-cyan-600/70 hover:bg-cyan-500/80 text-cyan-50 font-display text-xs tracking-[0.15em] border border-cyan-400/30 disabled:opacity-40"
             >
-              {creating ? t('cards.creating') : t('cards.create')}
+              {editing
+                ? (saving ? t('cards.saving') : t('cards.save'))
+                : (saving ? t('cards.creating') : t('cards.create'))}
             </button>
           </form>
 

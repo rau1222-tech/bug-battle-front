@@ -85,7 +85,7 @@ function hydrator(cards: CardTemplate[]) {
   const art = new Map(cards.map((c) => [c.id, c]));
   const hydrate = (card: EngineCard): CardInstance => {
     const look = art.get(card.definition.id) ?? DEFS.get(card.definition.id);
-    return { ...card, definition: { ...card.definition, image: look?.image, audio: look?.audio } };
+    return { ...card, definition: { ...card.definition, image: look?.image, audio: look?.audio, gachaPeso: look?.gachaPeso } };
   };
   return { hydrate, hydrateTable: (table: (EngineCard | null)[]) => table.map((c) => (c ? hydrate(c) : null)), storedName: (id: string) => art.get(id)?.nombre };
 }

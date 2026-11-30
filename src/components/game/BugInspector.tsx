@@ -34,6 +34,7 @@ export default function BugInspector({ bugId, complexity, maxComplexity, power, 
             className={`w-full h-full object-contain drop-shadow-[0_0_30px_rgba(100,255,100,0.35)] ${BUG_TINT[bugId] ?? ''}`}
             muted
             playsInline
+            disablePictureInPicture
             autoPlay
             loop
           />

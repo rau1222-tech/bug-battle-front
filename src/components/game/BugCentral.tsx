@@ -67,6 +67,7 @@ export default function BugCentral({ bugId, complexity, maxComplexity, power, bu
               className="w-full h-full object-contain"
               muted
               playsInline
+              disablePictureInPicture
               autoPlay
             />
           ) : (
@@ -79,6 +80,7 @@ export default function BugCentral({ bugId, complexity, maxComplexity, power, bu
               className={`w-full h-full object-contain drop-shadow-[0_0_30px_rgba(100,255,100,0.3)] ${BUG_TINT[bugId] ?? ''}`}
               muted
               playsInline
+              disablePictureInPicture
               autoPlay
               loop
             />

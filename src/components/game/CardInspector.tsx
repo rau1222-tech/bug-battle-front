@@ -8,7 +8,8 @@ import CardFrame from './CardFrame';
 
 interface CardInspectorProps {
   card: CardInstance;
-  side: 'ally' | 'enemy';
+  /** Omitted outside a match (e.g. deck builder), where ally/rival makes no sense. */
+  side?: 'ally' | 'enemy';
   onClose: () => void;
 }
 
@@ -60,13 +61,15 @@ export default function CardInspector({ card, side, onClose }: CardInspectorProp
           <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] sm:text-xs font-display tracking-wider uppercase">
             <span className={`rounded-full border bg-black/40 px-2 py-0.5 ${RARITY_COLORS[rarity]}`}>{RARITY_LABELS[rarity]}</span>
             <span className="rounded-full border border-white/15 bg-black/40 px-2 py-0.5 text-stone-200">{t(`common.cardType.${definition.tipo}`)}</span>
-            <span
-              className={`rounded-full border px-2 py-0.5 ${
-                side === 'ally' ? 'border-emerald-400/50 bg-emerald-900/40 text-emerald-200' : 'border-red-400/50 bg-red-900/40 text-red-200'
-              }`}
-            >
-              {side === 'ally' ? t('game.inspect.ally') : t('game.inspect.enemy')}
-            </span>
+            {side && (
+              <span
+                className={`rounded-full border px-2 py-0.5 ${
+                  side === 'ally' ? 'border-emerald-400/50 bg-emerald-900/40 text-emerald-200' : 'border-red-400/50 bg-red-900/40 text-red-200'
+                }`}
+              >
+                {side === 'ally' ? t('game.inspect.ally') : t('game.inspect.enemy')}
+              </span>
+            )}
             {!card.disponible && (
               <span className="rounded-full border border-stone-400/40 bg-stone-800/60 px-2 py-0.5 text-stone-300">{t('game.inspect.used')}</span>
             )}

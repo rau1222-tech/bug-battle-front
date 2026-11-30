@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence } from 'framer-motion';
 import { Save, Loader2, Plus, Minus, Search, AlertTriangle, RefreshCw, Sparkles, Undo2 } from 'lucide-react';
 import BackButton from '@/components/ui/BackButton';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -14,6 +15,7 @@ import { toCounts } from '@/game/deckGenerator/deckRules';
 import { ROUTES } from '@/routes';
 import DeckCardThumb from './DeckCardThumb';
 import AiDeckDialog from './AiDeckDialog';
+import CardInspector from '@/components/game/CardInspector';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
 
@@ -68,6 +70,8 @@ export default function DeckBuilderScreen({ userId, editing, onBack, onSaved }: 
   const [aiGenerated, setAiGenerated] = useState(false);
   /** Selection before the last generation, restored exactly by "undo". */
   const [undoCounts, setUndoCounts] = useState<Record<string, number> | null>(null);
+  const [inspecting, setInspecting] = useState<CardTemplate | null>(null);
+  const closeInspect = useCallback(() => setInspecting(null), []);
   // V1: AI generation only when creating a deck
   const aiAvailable = !editing;
 
@@ -479,6 +483,7 @@ export default function DeckBuilderScreen({ userId, editing, onBack, onSaved }: 
                   {t('decks.builder.onlyOwned')}
                 </label>
               </div>
+              <p className="text-[10px] font-body text-emerald-200/40">{t('decks.builder.inspectHint')}</p>
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1.5 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-1.5 xl:content-start">
               {collectionLoading && (
@@ -506,6 +511,7 @@ export default function DeckBuilderScreen({ userId, editing, onBack, onSaved }: 
                           quantity={q || undefined}
                           owned={collectionReady ? owned : undefined}
                           onClick={() => inc(def)}
+                          onInspect={setInspecting}
                           disabled={!collectionReady || owned === 0 || atMax}
                         />
                       </div>
@@ -574,7 +580,7 @@ export default function DeckBuilderScreen({ userId, editing, onBack, onSaved }: 
                       return (
                         <div key={def.id} className="flex items-stretch gap-1.5">
                           <div className={`flex-1 min-w-0 rounded-lg ${short ? 'ring-1 ring-red-500/60' : ''}`}>
-                            <DeckCardThumb def={def} quantity={q} small />
+                            <DeckCardThumb def={def} quantity={q} small onInspect={setInspecting} />
                             {short && (
                               <p className="px-2 pb-1 text-[10px] font-body text-red-300">
                                 {t('decks.builder.shortCopies', { owned: ownedOf(def.id), remove: q - maxFor(def.id) })}
@@ -622,6 +628,21 @@ export default function DeckBuilderScreen({ userId, editing, onBack, onSaved }: 
           onClose={closeAi}
         />
       )}
+      <AnimatePresence>
+        {inspecting && (
+          <CardInspector
+            key={inspecting.id}
+            card={{
+              instanceId: inspecting.id,
+              definition: inspecting,
+              cordura: inspecting.corduraMax ?? 0,
+              efectosActivos: [],
+              disponible: true,
+            }}
+            onClose={closeInspect}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
