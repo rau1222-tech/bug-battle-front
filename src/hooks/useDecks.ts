@@ -3,11 +3,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { CARD_DEFINITIONS, DECK_SIZE, MAX_COPIES, type CardType } from '@/constants';
 import { t } from '@/i18n';
 
+/** Una carta del mazo y cuántas copias lleva. */
 export interface DeckCardEntry {
   card_id: string;
   quantity: number;
 }
 
+/** Mazo listo para mostrar, con el total de cartas y cuántas hay de cada tipo. */
 export interface DeckSummary {
   id: string;
   name: string;
@@ -21,6 +23,11 @@ export interface DeckSummary {
   consumibles: number;
 }
 
+/**
+ * Lee el mazo que el jugador tiene seleccionado para jugar.
+ * @param userId Id del jugador.
+ * @returns Id del mazo, o null si no tiene ninguno o no hay sesión.
+ */
 export async function getActiveDeckId(userId: string | null | undefined): Promise<string | null> {
   if (!userId) return null;
   const { data, error } = await supabase
@@ -32,6 +39,11 @@ export async function getActiveDeckId(userId: string | null | undefined): Promis
   return data.active_deck_id;
 }
 
+/**
+ * Cambia el mazo seleccionado del jugador.
+ * @param userId Id del jugador.
+ * @param id Mazo a seleccionar, o null para no tener ninguno.
+ */
 export async function setActiveDeckId(userId: string | null | undefined, id: string | null) {
   if (!userId) return;
   const { data, error } = await supabase
@@ -43,8 +55,10 @@ export async function setActiveDeckId(userId: string | null | undefined, id: str
   if (!data || data.length === 0) throw new Error(t('decks.playerMissing'));
 }
 
+/** Tipo de cada carta local, para contar programadores, QA y consumibles. */
 const LOCAL_TYPES = new Map<string, CardType>(CARD_DEFINITIONS.map((c) => [c.id, c.tipo]));
 
+/** Añade a un mazo el total de cartas y cuántas hay de cada tipo. */
 function summarize(
   d: { id: string; name: string; cover_emoji: string; is_preset: boolean; user_id: string | null },
   cards: DeckCardEntry[],
@@ -64,8 +78,10 @@ function summarize(
   return { ...d, cards, total, programadores: progs, qas, consumibles };
 }
 
+/** Mazo predefinido: 2 copias de cada carta indicada. */
 const presetCards = (ids: string[]): DeckCardEntry[] => ids.map((card_id) => ({ card_id, quantity: 2 }));
 
+/** Ids de los mazos predefinidos y la clave de traducción de su nombre. */
 const PRESET_NAME_KEYS: Record<string, string> = {
   '00000000-0000-4000-8000-000000000001': 'decks.preset.attack',
   '00000000-0000-4000-8000-000000000002': 'decks.preset.defense',
@@ -73,13 +89,13 @@ const PRESET_NAME_KEYS: Record<string, string> = {
   '00000000-0000-4000-8000-000000000004': 'decks.preset.consumables',
 };
 
-/** Built-in preset names are shown in the current language; user decks keep their own name. */
+/** Nombre a mostrar: los predefinidos se traducen al idioma actual; los del jugador mantienen su nombre. */
 export function deckDisplayName(deck: Pick<DeckSummary, 'id' | 'name' | 'is_preset'>): string {
   const key = deck.is_preset ? PRESET_NAME_KEYS[deck.id] : undefined;
   return key ? t(key) : deck.name;
 }
 
-/* Fallback presets when Supabase is unreachable; must match supabase/migrations/20261031140000_deck_builder_collection.sql */
+/* Mazos predefinidos de respaldo si no hay conexión con Supabase; deben coincidir con los de la base de datos. */
 const OFFLINE_PRESETS: DeckSummary[] = [
   summarize(
     { id: '00000000-0000-4000-8000-000000000001', name: 'Ataque Frontal', cover_emoji: '⚔️', is_preset: true, user_id: null },
@@ -100,6 +116,11 @@ const OFFLINE_PRESETS: DeckSummary[] = [
 ];
 
 
+/**
+ * Lista los mazos predefinidos y los del jugador, con sus cartas (solo lectura).
+ * Si falla la conexión, muestra los predefinidos de respaldo.
+ * @param userId Id del jugador; sin él solo se ven los predefinidos.
+ */
 export function useDecks(userId: string | null | undefined) {
   const [decks, setDecks] = useState<DeckSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -171,7 +192,15 @@ export function useDecks(userId: string | null | undefined) {
   return { decks, loading, error, refresh };
 }
 
-/** Creates (deckId = null) or updates a deck atomically; the server validates size, copies and ownership. */
+/**
+ * Crea o edita un mazo y guarda sus cartas de una sola vez. El servidor vuelve a comprobar las reglas
+ * y que el mazo sea del jugador.
+ * @param deckId Mazo a editar, o null para crear uno nuevo.
+ * @param name Nombre del mazo.
+ * @param coverEmoji Emoji de portada.
+ * @param cards Cartas y copias de cada una: 20 en total y de 1 a 2 copias por carta.
+ * @returns Id del mazo guardado.
+ */
 export async function saveDeckRecord(
   deckId: string | null,
   name: string,
@@ -194,11 +223,21 @@ export async function saveDeckRecord(
   return data;
 }
 
+/**
+ * Borra un mazo del jugador (no se pueden borrar los predefinidos).
+ * @param deckId Id del mazo.
+ */
 export async function deleteDeckRecord(deckId: string) {
   const { error } = await supabase.from('decks').delete().eq('id', deckId);
   if (error) throw new Error(error.message);
 }
 
+/**
+ * Crea una copia de un mazo como mazo nuevo del jugador.
+ * @param source Mazo a copiar (se usan su emoji y sus cartas).
+ * @param newName Nombre de la copia; por defecto "<nombre> (copia)".
+ * @returns Id del mazo nuevo.
+ */
 export async function duplicateDeck(source: DeckSummary, newName?: string) {
   return saveDeckRecord(
     null,

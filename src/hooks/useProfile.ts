@@ -3,19 +3,27 @@ import { supabase } from '@/integrations/supabase/client';
 import type { User } from '@supabase/supabase-js';
 import { t } from '@/i18n';
 
+/** Perfil del jugador (tabla `players`). */
 export interface Profile {
   id: string;
+  /** Nombre de cazador. */
   display_name: string;
   avatar_url: string | null;
+  /** Oro disponible. */
   gold: number;
+  /** Victorias y derrotas online. */
   wins: number;
   losses: number;
+  /** Mazo seleccionado para jugar. */
   active_deck_id: string | null;
+  /** Si puede crear cartas y banners. Solo se cambia desde el servidor. */
   admin: boolean;
 }
 
+/** Campos del perfil que puede cambiar el propio jugador. */
 export type ProfileUpdate = Partial<Pick<Profile, 'display_name' | 'avatar_url'>>;
 
+/** Prefijo de la copia del perfil en el navegador, que se usa si falla la conexión. */
 const CACHE_KEY = 'bb_profile_';
 
 function getCachedProfile(uid: string): Profile | null {
@@ -29,10 +37,12 @@ function cacheProfile(p: Profile) {
   try { localStorage.setItem(CACHE_KEY + p.id, JSON.stringify(p)); } catch {}
 }
 
+/** Borra la copia del perfil guardada en el navegador. */
 export function clearCachedProfile(uid: string) {
   try { localStorage.removeItem(CACHE_KEY + uid); } catch { /* storage unavailable */ }
 }
 
+/** Columnas del perfil que se leen de la base de datos. */
 const PROFILE_COLUMNS = 'id, display_name, avatar_url, gold, wins, losses, active_deck_id, admin';
 
 interface ProfileState {
@@ -51,6 +61,10 @@ function hasConfirmedHunterName(user: User | null): boolean {
   return typeof user?.user_metadata?.hunter_name === 'string' && user.user_metadata.hunter_name.trim() !== '';
 }
 
+/**
+ * Carga el perfil del usuario y permite crearlo y editarlo.
+ * `needsSetup` indica que aún no ha elegido su nombre de cazador.
+ */
 export function useProfile(user: User | null) {
   const userId = user?.id ?? null;
   const [state, setState] = useState<ProfileState>({ userId: null, profile: null, error: false });
@@ -99,11 +113,17 @@ export function useProfile(user: User | null) {
   const error = resolved && state.error;
   const needsSetup = resolved && !error && (!hasHunterName(profile) || !hasConfirmedHunterName(user));
 
+  /** Vuelve a intentar cargar el perfil tras un error. */
   const retry = useCallback(() => {
     setState({ userId: null, profile: null, error: false });
     setReloadKey((k) => k + 1);
   }, []);
 
+  /**
+   * Crea el perfil del jugador la primera vez (pantalla de nombre de cazador). Si ya existía, solo
+   * cambia el nombre y el avatar, y conserva el oro y las estadísticas.
+   * @param displayName Nombre de cazador elegido. El avatar se toma de la cuenta (p. ej. Google).
+   */
   const createProfile = useCallback(async (displayName: string) => {
     if (!user) throw new Error('No authenticated user');
     const meta = user.user_metadata ?? {};
@@ -135,6 +155,11 @@ export function useProfile(user: User | null) {
     setState({ userId: user.id, profile: data, error: false });
   }, [user]);
 
+  /**
+   * Edita el perfil del jugador.
+   * @param changes Nombre (`display_name`) y/o avatar (`avatar_url`) nuevos.
+   * @returns Perfil actualizado.
+   */
   const updateProfile = useCallback(async (changes: ProfileUpdate) => {
     if (!user) throw new Error(t('auth.errors.noSession'));
     const { data, error } = await supabase

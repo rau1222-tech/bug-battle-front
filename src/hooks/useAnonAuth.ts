@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { User } from '@supabase/supabase-js';
 
-/**
- * Ensures there's always a Supabase session — signs in anonymously if none exists.
- * Anonymous users are still `authenticated` for RLS purposes.
- */
+/** Tiempo máximo de espera a la sesión antes de continuar sin ella. */
 const AUTH_TIMEOUT_MS = 5000;
 
+/**
+ * Garantiza que siempre haya sesión: si no la hay, entra como invitado (usuario anónimo).
+ * Para la base de datos, los invitados cuentan como usuarios con sesión.
+ */
 export function useAnonAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);

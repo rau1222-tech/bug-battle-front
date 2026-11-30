@@ -2,31 +2,41 @@ import type { Effect } from './effects';
 import defaultCardImage from '@/assets/cards/default-card.png';
 import midDevAudio from '@/assets/audio/mid-dev.mp3';
 
+/** Tipos de carta: los programadores atacan al Bug, los QA a cartas rivales y los consumibles se usan desde la mano. */
 export type CardType = 'programador' | 'qa' | 'consumible';
 
+/** Definición de una carta (sus datos fijos, no su estado en partida). */
 export interface CardTemplate {
   id: string;
   nombre: string;
   tipo: CardType;
+  /** Daño del ataque básico (no en consumibles). */
   potencia?: number;
+  /** Energía para jugar la carta. */
   coste: number;
+  /** Energía para atacar (no en consumibles). */
   ataqueCoste?: number;
+  /** Vida de la carta en mesa (no en consumibles). */
   corduraMax?: number;
   descripcion: string;
   image?: string;
   audio?: string;
+  /** Peso de aparición en el gacha; define la rareza. */
   gachaPeso?: number;
   /** Cada tupla: [id_habilidad, potencia, coste, duracion] */
   habilidades: [number, number, number, number][];
 }
 
+/** Imagen que se muestra si la carta no tiene una propia. */
 export const DEFAULT_CARD_IMAGE = defaultCardImage;
 
+/** Devuelve la imagen de la carta, o la imagen por defecto si no tiene. */
 export function resolveCardImage(image?: string): string {
   if (!image || image.trim().length === 0) return DEFAULT_CARD_IMAGE;
   return image;
 }
 
+/** Cartas oficiales incluidas en el código; se usan si no se puede leer el catálogo de la base de datos. */
 export const CARD_DEFINITIONS: CardTemplate[] = [
   {
     id: 'junior-dev',
@@ -160,26 +170,41 @@ export const CARD_DEFINITIONS: CardTemplate[] = [
   },
 ];
 
+/** Vida (complejidad) del Bug en cada ronda. */
 export const BUG_MAX_COMPLEXITY = 10;
+/** Cartas que debe tener un mazo. */
 export const DECK_SIZE = 20;
+/** Copias máximas de una misma carta en un mazo. */
 export const MAX_COPIES = 2;
+/** Cartas que se roban al empezar la partida. */
 export const INITIAL_DRAW = 4;
+/** Cartas máximas en mesa por jugador. */
 export const TABLE_MAX = 4;
+/** Cartas máximas en la mano; con la mano llena no se roba. */
 export const MAX_HAND_SIZE = 6;
+/** Energía máxima acumulada. */
 export const MAX_ENERGY_CAP = 10;
+/** Energía que se recibe cada turno. */
 export const ENERGY_PER_TURN = 3;
+/** Energía extra el turno siguiente si se ha dañado al Bug. */
 export const ENERGY_BONUS_HIT = 1;
-/** Hold time before a pressed card opens its detail view. */
+/** Tiempo que hay que mantener pulsada una carta para ver su detalle (ms). */
 export const CARD_INSPECT_HOLD_MS = 450;
 
+/** Una carta concreta durante la partida. */
 export interface CardInstance {
+  /** Id único de esta copia en la partida. */
   instanceId: string;
   definition: CardTemplate;
+  /** Vida actual. */
   cordura: number;
+  /** Mejoras o penalizaciones activas. */
   efectosActivos: Effect[];
+  /** Si puede actuar este turno. */
   disponible: boolean;
 }
 
+/** Potencia de la carta teniendo en cuenta sus mejoras y penalizaciones (nunca menor que 0). */
 export function calcularPotenciaReal(instance: CardInstance): number {
   const base = instance.definition.potencia ?? 0;
   const delta = instance.efectosActivos.reduce((acc, effect) => {
@@ -190,6 +215,7 @@ export function calcularPotenciaReal(instance: CardInstance): number {
   return Math.max(0, base + delta);
 }
 
+/** Una carta del mazo y cuántas copias lleva. */
 export interface DeckComposition {
   card_id: string;
   quantity: number;
@@ -203,8 +229,8 @@ export interface CreateDeckOptions {
 }
 
 /**
- * Build a deck instance list. If a composition is provided, use it (each card_id repeated `quantity` times).
- * Otherwise fall back to a default round-robin distribution.
+ * Prepara las cartas de un mazo para jugar (una entrada por cada copia).
+ * Sin composición, reparte las cartas oficiales hasta llegar a 20.
  */
 export function createDeck(composition?: DeckComposition[], options: CreateDeckOptions = {}): CardInstance[] {
   const random = options.random ?? Math.random;

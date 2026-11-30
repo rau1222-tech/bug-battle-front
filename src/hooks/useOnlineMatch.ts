@@ -6,6 +6,7 @@ import { useCards } from '@/hooks/useCards';
 import { ROUND_END_SECONDS, TURN_SECONDS, type GameMessage, type MatchView, type Side } from '@/game/onlineEngine';
 import { t, translator } from '@/i18n';
 
+/** Datos básicos de una partida online: código, estado, jugadores y ganador. */
 export interface MatchInfo {
   id: string;
   code: string;
@@ -38,46 +39,75 @@ const errorText = (e: unknown, fallbackKey: string) => {
   return e instanceof Error ? e.message : t(fallbackKey);
 };
 
+/** Columnas de la partida que se leen de la base de datos. */
 const MATCH_COLUMNS = 'id, code, status, host_id, guest_id, host_name, guest_name, winner_id';
 
+/**
+ * Crea una partida privada que espera a un rival.
+ * @param deckId Mazo con el que juega el anfitrión.
+ * @returns Id de la partida y código para compartir con el rival.
+ */
 export async function createMatch(deckId: string): Promise<{ id: string; code: string }> {
   const { data, error } = await supabase.rpc('create_match', { p_deck_id: deckId });
   if (error) throw new Error(error.message);
   return data as { id: string; code: string };
 }
 
+/**
+ * Se une a una partida privada con su código.
+ * @param code Código que compartió el anfitrión.
+ * @param deckId Mazo con el que juega el invitado.
+ * @returns Id de la partida.
+ */
 export async function joinMatch(code: string, deckId: string): Promise<string> {
   const { data, error } = await supabase.rpc('join_match', { p_code: code, p_deck_id: deckId });
   if (error) throw new Error(error.message);
   return data;
 }
 
+/**
+ * Abandona una partida.
+ * @param matchId Id de la partida.
+ */
 export async function leaveMatch(matchId: string): Promise<string> {
   const { data, error } = await supabase.rpc('leave_match', { p_match_id: matchId });
   if (error) throw new Error(error.message);
   return data;
 }
 
-/** Joins the random queue; returns a match id once paired, null while still waiting (poll again). */
+/**
+ * Entra en la cola de partidas aleatorias. Hay que llamarla de nuevo hasta encontrar rival.
+ * @param deckId Mazo con el que se juega.
+ * @returns Id de la partida si ya hay rival, o null si sigue esperando.
+ */
 export async function findRandomMatch(deckId: string): Promise<string | null> {
   const { data, error } = await supabase.rpc('find_random_match', { p_deck_id: deckId });
   if (error) throw new Error(error.message);
   return (data as string | null) ?? null;
 }
 
-/** Idempotent: whoever calls second simply finds nothing to delete. */
+/**
+ * Borra una partida terminada. Si ya la había borrado el rival, no pasa nada.
+ * @param matchId Id de la partida.
+ */
 export async function deleteMatch(matchId: string): Promise<void> {
   const { error } = await supabase.rpc('delete_match', { p_match_id: matchId });
   if (error) console.error('Failed to delete match:', error.message);
 }
 
-/** Leaves the random queue; returns a match id if a pairing happened just before cancelling. */
+/** Sale de la cola aleatoria. Si justo se había encontrado rival, devuelve el id de esa partida. */
 export async function cancelRandomMatch(): Promise<string | null> {
   const { data, error } = await supabase.rpc('cancel_random_match');
   if (error) throw new Error(error.message);
   return (data as string | null) ?? null;
 }
 
+/**
+ * Partida online en curso: carga el estado, escucha los cambios del rival en tiempo real y envía
+ * las jugadas al servidor, que es quien aplica las reglas.
+ * @param matchId Id de la partida.
+ * @param userId Id del jugador.
+ */
 export function useOnlineMatch(matchId: string, userId: string) {
   const [match, setMatch] = useState<MatchInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);

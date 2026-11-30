@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { validateBannerDraft, type Banner, type BannerDraft } from '@/lib/banners';
 
-/** RLS returns only active banners to players; admins also get scheduled and finished ones. */
+/**
+ * Carga los banners de reclutamiento con sus cartas. Los jugadores solo reciben los activos;
+ * los administradores también ven los programados y los terminados.
+ */
 export function useBanners() {
   const [banners, setBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,7 +52,13 @@ export function useBanners() {
 
   const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
 
-  /** Creates (bannerId = null) or updates a banner and replaces its cards atomically. Returns the banner id. */
+  /**
+   * Crea o edita un banner (solo administradores) y sustituye todas sus cartas de una vez.
+   * @param bannerId Banner a editar, o null para crear uno nuevo.
+   * @param draft Datos del banner: título, fechas de inicio y fin, coste del sobre en oro,
+   *   cartas por sobre y lista de cartas con su peso de aparición (más peso = sale más).
+   * @returns Id del banner guardado.
+   */
   const saveBanner = useCallback(async (bannerId: string | null, draft: BannerDraft): Promise<string> => {
     const validation = validateBannerDraft(draft);
     if (validation) throw new Error(validation);

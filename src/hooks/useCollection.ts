@@ -3,24 +3,26 @@ import type { CardTemplate } from '@/constants';
 import { supabase } from '@/integrations/supabase/client';
 import { t } from '@/i18n';
 
-/** card_id → total copies owned */
+/** Cartas del jugador: id de carta → copias que tiene. */
 export type Collection = Record<string, number>;
 
-/** Must match the limit enforced by public.open_banner_pack() and player_collection_quantity_max_check. */
+/** Máximo de copias de una misma carta; la base de datos aplica el mismo límite. */
 export const MAX_COPIES_PER_CARD = 2;
 
-/** One drawn card: duplicates beyond MAX_COPIES_PER_CARD are converted into `oro` by the server. */
+/** Una carta obtenida en un sobre. Si ya tenías el máximo de copias, el servidor la cambia por oro. */
 export interface PackPull {
   cardId: string;
+  /** true si la carta era repetida y se cambió por oro. */
   repetida: boolean;
+  /** Oro recibido por la carta repetida (0 si no lo era). */
   oro: number;
 }
 
 export type Rarity = 'comun' | 'raro' | 'epico' | 'legendario';
 
 /**
- * Gacha weight stored in cards.gacha_peso for each rarity; must stay consistent with getRarity thresholds
- * and with public.card_rarity() in the DB.
+ * Peso de aparición en el gacha que se guarda al crear una carta según su rareza (cuanto menor, más rara).
+ * Debe coincidir con los umbrales de `getRarity` y con la base de datos.
  */
 export const RARITY_GACHA_WEIGHT: Record<Rarity, number> = {
   comun: 60,
@@ -29,6 +31,7 @@ export const RARITY_GACHA_WEIGHT: Record<Rarity, number> = {
   legendario: 5,
 };
 
+/** Calcula la rareza de una carta a partir de su peso de gacha (o de su potencia si no lo tiene). */
 export function getRarity(def: CardTemplate): Rarity {
   if (def.gachaPeso !== undefined) {
     if (def.gachaPeso <= 5) return 'legendario';
@@ -42,6 +45,7 @@ export function getRarity(def: CardTemplate): Rarity {
   return 'comun';
 }
 
+/** Colores de texto y borde de cada rareza. */
 export const RARITY_COLORS: Record<Rarity, string> = {
   comun: 'text-stone-300 border-stone-500/40',
   raro: 'text-blue-300 border-blue-500/50',
@@ -51,7 +55,7 @@ export const RARITY_COLORS: Record<Rarity, string> = {
 
 const RARITIES: Rarity[] = ['comun', 'raro', 'epico', 'legendario'];
 
-/** Translated on every read so labels follow the current language. */
+/** Nombre de cada rareza en el idioma actual. */
 export const RARITY_LABELS = Object.defineProperties(
   {} as Record<Rarity, string>,
   Object.fromEntries(
@@ -59,6 +63,7 @@ export const RARITY_LABELS = Object.defineProperties(
   ),
 ) as Readonly<Record<Rarity, string>>;
 
+/** Brillo de cada rareza al mostrar la carta. */
 export const RARITY_GLOW: Record<Rarity, string> = {
   comun: '',
   raro: 'shadow-blue-500/30',
@@ -66,7 +71,11 @@ export const RARITY_GLOW: Record<Rarity, string> = {
   legendario: 'shadow-yellow-400/50',
 };
 
-/** Reads the player's owned cards from Supabase (RLS limits it to the signed-in player). */
+/**
+ * Lee las cartas que tiene el jugador (solo lectura).
+ * @param userId Id del jugador.
+ * @returns Cartas del jugador y copias de cada una.
+ */
 export async function fetchCollection(userId: string): Promise<Collection> {
   const { data, error } = await supabase.from('player_collection').select('card_id, quantity').eq('player_id', userId);
   if (error) throw new Error(error.message);
@@ -78,6 +87,10 @@ export async function fetchCollection(userId: string): Promise<Collection> {
 }
 
 /* ── Hook ── */
+/**
+ * Colección y oro del jugador, y apertura de sobres.
+ * @param userId Id del jugador; sin él la colección está vacía.
+ */
 export function useCollection(userId: string | null | undefined) {
   const [collection, setCollection] = useState<Collection>({});
   const [coins, setCoins] = useState<number>(0);
@@ -127,9 +140,10 @@ export function useCollection(userId: string | null | undefined) {
   const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
 
   /**
-   * Opens a pack from the given banner. The server checks the banner is active, charges its cost,
-   * draws the cards by appearance weight and stores them atomically. Cards already owned at the copy
-   * limit are converted into gold by the server instead of being added.
+   * Abre un sobre de un banner. El servidor comprueba que el banner está activo, cobra el oro, sortea
+   * las cartas y las añade a la colección. Las cartas de las que ya tienes el máximo se cambian por oro.
+   * @param bannerId Id del banner.
+   * @returns Cartas obtenidas, indicando las repetidas y el oro recibido por ellas.
    */
   const buyPack = useCallback(async (bannerId: string): Promise<PackPull[]> => {
     const { data, error: rpcErr } = await supabase.rpc('open_banner_pack', { p_banner_id: bannerId });

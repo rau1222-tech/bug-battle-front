@@ -1,18 +1,23 @@
 import type { EffectType } from './effects';
 
+/** A quién afecta la habilidad: al Bug, a una carta rival o a una carta propia. */
 export type SkillTarget = 'bug' | 'carta_enemiga' | 'carta_aliada';
 
+/** Qué hace la habilidad: aplicar un efecto, devolver una carta a la mano, dañar o curar. */
 export type SkillActionType = 'APLICAR_ESTADO' | 'DEVOLVER_MANO' | 'DANIO_DIRECTO' | 'CURAR_CORDURA';
 
+/** Habilidad del catálogo; sus valores (potencia, coste, duración) los pone cada carta. */
 export interface Skill {
   id: number;
   nombre: string;
   descripcion: string;
   objetivo: SkillTarget;
   accionTipo: SkillActionType;
+  /** Efecto que aplica, solo si `accionTipo` es APLICAR_ESTADO. */
   efectoTipo?: EffectType;
 }
 
+/** Habilidades incluidas en el código, por id; se usan si no se puede leer la base de datos. */
 export const SKILLS: Record<number, Skill> = {
   3: {
     id: 3,

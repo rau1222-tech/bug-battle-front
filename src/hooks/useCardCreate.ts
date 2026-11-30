@@ -4,32 +4,52 @@ import { supabase } from '@/integrations/supabase/client';
 import { RARITY_GACHA_WEIGHT, type Rarity } from '@/hooks/useCollection';
 import { t } from '@/i18n';
 
+/** Carpeta de Supabase Storage donde se guardan las imágenes de las cartas. */
 const CARD_IMAGES_BUCKET = 'card-images';
 
+/** Una habilidad de la carta tal como se rellena en el formulario. */
 export interface SkillConfigInput {
+  /** Habilidad elegida del catálogo (tabla `skills`). */
   skillId: number | null;
+  /** Qué hace la habilidad; decide qué valores se guardan. */
   accionTipo: SkillActionType;
+  /** Fuerza del efecto: daño, curación o mejora. */
   potencia: number;
+  /** Energía que cuesta usarla. */
   coste: number;
+  /** Turnos que dura el efecto (solo efectos de estado). */
   duracion: number;
 }
 
+/** Datos del formulario para crear o editar una carta. */
 export interface CreateCardInput {
+  /** Nombre visible; también se usa para generar el id. */
   nombre: string;
+  /** programador, qa o consumible. */
   tipo: CardType;
+  /** Rareza; se guarda como peso de aparición en el gacha. */
   rareza: Rarity;
+  /** Daño del ataque básico (no aplica a consumibles). */
   potencia?: number;
+  /** Energía para jugar la carta. */
   coste: number;
+  /** Energía para atacar (no aplica a consumibles). */
   ataqueCoste?: number;
+  /** Vida de la carta en mesa (no aplica a consumibles). */
   corduraMax?: number;
+  /** Texto que se muestra en la carta. */
   descripcion: string;
+  /** URL de una imagen ya publicada. */
   imageUrl?: string;
+  /** Imagen a subir; si se indica, sustituye a `imageUrl`. */
   imageFile?: File | null;
+  /** Habilidades en el orden en que se muestran. */
   habilidades: SkillConfigInput[];
-  /** Exact gacha weight to keep when editing a card whose rarity didn't change. */
+  /** Al editar: peso exacto que se conserva si la rareza no ha cambiado. */
   gachaPeso?: number;
 }
 
+/** Convierte el nombre en un texto apto para id (minúsculas y guiones). */
 function slugify(value: string) {
   return value
     .toLowerCase()
@@ -38,6 +58,7 @@ function slugify(value: string) {
     .replace(/(^-|-$)/g, '');
 }
 
+/** Pone a 0 los valores que no usa cada tipo de habilidad (p. ej. la duración de un daño directo). */
 function normalizeSkill(skill: SkillConfigInput) {
   const base = {
     potencia: Math.max(0, Math.floor(skill.potencia)),
@@ -52,6 +73,7 @@ function normalizeSkill(skill: SkillConfigInput) {
   return base;
 }
 
+/** Comprueba los datos del formulario antes de guardar; lanza un error con el motivo si algo falla. */
 function validate(input: CreateCardInput) {
   if (!input.nombre.trim()) throw new Error(t('cards.error.nameRequired'));
   if (input.coste < 0) throw new Error(t('cards.error.costNegative'));
@@ -64,6 +86,12 @@ function validate(input: CreateCardInput) {
   if (input.habilidades.some((s) => s.skillId === null)) throw new Error(t('cards.error.invalidSkill'));
 }
 
+/**
+ * Sube la imagen de la carta a Storage.
+ * @param file Imagen elegida por el usuario.
+ * @param name Nombre del archivo (sin extensión).
+ * @returns Ruta del archivo y su URL pública.
+ */
 async function uploadImage(file: File, name: string) {
   const extension = file.name.split('.').pop() || 'png';
   const path = `${name}.${extension}`;
@@ -72,6 +100,7 @@ async function uploadImage(file: File, name: string) {
   return { path, url: supabase.storage.from(CARD_IMAGES_BUCKET).getPublicUrl(path).data.publicUrl };
 }
 
+/** Pasa los datos del formulario a las columnas de la tabla `cards` (los consumibles no llevan estadísticas de combate). */
 function cardFields(input: CreateCardInput, imageUrl: string | null) {
   return {
     nombre: input.nombre.trim(),
@@ -86,6 +115,7 @@ function cardFields(input: CreateCardInput, imageUrl: string | null) {
   };
 }
 
+/** Pasa las habilidades del formulario a filas de la tabla `card_skills`, guardando su orden. */
 function skillRows(cardId: string, habilidades: SkillConfigInput[]) {
   return habilidades.map((skill, index) => ({
     card_id: cardId,
@@ -95,9 +125,17 @@ function skillRows(cardId: string, habilidades: SkillConfigInput[]) {
   }));
 }
 
+/** Creador de cartas (solo administradores): crea y edita cartas. `saving` indica si hay un guardado en curso. */
 export function useCardCreate() {
   const [saving, setSaving] = useState(false);
 
+  /**
+   * Crea una carta nueva: sube la imagen (si la hay), guarda la carta y sus habilidades.
+   * Si algo falla, deshace lo que ya se había guardado.
+   * @param input Datos de la carta: nombre, tipo, rareza, coste, potencia, coste de ataque y cordura
+   *   (no en consumibles), descripción, imagen (URL o archivo) y habilidades.
+   * @returns Id de la carta creada.
+   */
   const createCard = async (input: CreateCardInput) => {
     validate(input);
     setSaving(true);
@@ -132,7 +170,13 @@ export function useCardCreate() {
     }
   };
 
-  /** Updates an existing card in place (its id is kept, so decks and collections still point to it). */
+  /**
+   * Edita una carta existente. Mantiene su id, así que los mazos y colecciones siguen apuntándola.
+   * Sustituye todas sus habilidades y, si algo falla, restaura la versión anterior.
+   * @param cardId Id de la carta a editar.
+   * @param input Datos nuevos (los mismos que en `createCard`, más `gachaPeso` para conservar el peso).
+   * @returns Id de la carta.
+   */
   const updateCard = async (cardId: string, input: CreateCardInput) => {
     validate(input);
     setSaving(true);

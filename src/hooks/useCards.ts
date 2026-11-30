@@ -2,8 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { CARD_DEFINITIONS, SKILLS, type CardTemplate, type CardType, type Skill } from '@/constants';
 import { supabase } from '@/integrations/supabase/client';
 
+/** Cartas locales: se usan para completar imagen y audio cuando la base de datos no los tiene. */
 const BUILTIN = new Map(CARD_DEFINITIONS.map((c) => [c.id, c]));
 
+/**
+ * Carga el catálogo de cartas y habilidades desde la base de datos (solo lectura).
+ * Mientras carga, o si falla, usa las cartas locales de `constants`.
+ * Devuelve las cartas, las habilidades, el peso de gacha de cada carta y `reload` para volver a cargar.
+ */
 export function useCards() {
   const [cards, setCards] = useState<CardTemplate[]>(CARD_DEFINITIONS);
   const [skills, setSkills] = useState<Record<number, Skill>>(SKILLS);
