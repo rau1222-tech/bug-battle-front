@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Brain, Bug, Crosshair, Shield, Sparkles, Swords, Target, Users, Zap } from 'lucide-react';
 import { SKILLS, calcularPotenciaReal, type CardInstance, type SkillTarget } from '@/constants';
@@ -30,61 +30,29 @@ const CLOSE_GUARD_MS = 250;
 
 export default function CardInspector({ card, side, onClose }: CardInspectorProps) {
   const { t, cardName, cardDescription, skillName, skillDescription } = useI18n();
-  const openedAt = useRef(Date.now());
   const { definition } = card;
   const rarity = getRarity(definition);
   const isConsumible = definition.tipo === 'consumible';
   const power = calcularPotenciaReal(card);
   const basePower = definition.potencia ?? 0;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  const handleClose = () => {
-    if (Date.now() - openedAt.current < CLOSE_GUARD_MS) return;
-    onClose();
-  };
-
   return (
-    <motion.div
-      role="dialog"
-      aria-modal="true"
-      aria-label={cardName(definition)}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.18 }}
-      onClick={handleClose}
-      onContextMenu={(e) => e.preventDefault()}
-      className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-2 p-3 sm:p-6 bg-black/75 backdrop-blur-sm cursor-pointer"
-    >
-      <motion.div
-        initial={{ scale: 0.9, y: 20 }}
-        animate={{ scale: 1, y: 0 }}
-        exit={{ scale: 0.92, y: 10 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-        className="relative w-full max-w-3xl min-h-0 flex flex-col sm:flex-row items-center sm:items-stretch gap-4 sm:gap-6"
-      >
-        <div className="shrink-0 self-center pt-7 px-3 pb-2">
-          <motion.div
-            initial={{ rotateY: 80, opacity: 0 }}
-            animate={{ rotateY: 0, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 20, delay: 0.05 }}
-            className="game-card relative"
-            style={{ '--card-w': 'clamp(7rem, min(32vw, 30dvh), 15rem)' } as CSSProperties}
-          >
-            <CardFrame card={card} />
-          </motion.div>
-        </div>
-
-        <div
-          className={`flex-1 min-w-0 min-h-0 max-h-[55dvh] sm:max-h-[85dvh] overflow-y-auto rounded-2xl border bg-gradient-to-b via-stone-950/95 to-stone-950/95 p-4 sm:p-5 shadow-[0_20px_60px_rgba(0,0,0,0.7)] ${PANEL_TINT[rarity]}`}
+    <InspectorOverlay
+      label={cardName(definition)}
+      onClose={onClose}
+      panelClassName={PANEL_TINT[rarity]}
+      visual={
+        <motion.div
+          initial={{ rotateY: 80, opacity: 0 }}
+          animate={{ rotateY: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 20, delay: 0.05 }}
+          className="game-card relative"
+          style={{ '--card-w': 'clamp(7rem, min(32vw, 30dvh), 15rem)' } as CSSProperties}
         >
+          <CardFrame card={card} />
+        </motion.div>
+      }
+    >
           {/* Header */}
           <h2 className="font-display font-black text-xl sm:text-2xl tracking-wide text-amber-50 leading-tight">
             {cardName(definition)}
@@ -189,6 +157,62 @@ export default function CardInspector({ card, side, onClose }: CardInspectorProp
               </div>
             </Section>
           )}
+    </InspectorOverlay>
+  );
+}
+
+interface InspectorOverlayProps {
+  label: string;
+  visual: ReactNode;
+  panelClassName: string;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+/** Full-screen detail view shared by the card and Bug inspectors. */
+export function InspectorOverlay({ label, visual, panelClassName, onClose, children }: InspectorOverlayProps) {
+  const { t } = useI18n();
+  const openedAt = useRef(Date.now());
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const handleClose = () => {
+    if (Date.now() - openedAt.current < CLOSE_GUARD_MS) return;
+    onClose();
+  };
+
+  return (
+    <motion.div
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
+      onClick={handleClose}
+      onContextMenu={(e) => e.preventDefault()}
+      className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-2 p-3 sm:p-6 bg-black/75 backdrop-blur-sm cursor-pointer"
+    >
+      <motion.div
+        initial={{ scale: 0.9, y: 20 }}
+        animate={{ scale: 1, y: 0 }}
+        exit={{ scale: 0.92, y: 10 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+        className="relative w-full max-w-3xl min-h-0 flex flex-col sm:flex-row items-center sm:items-stretch gap-4 sm:gap-6"
+      >
+        <div className="shrink-0 self-center pt-7 px-3 pb-2">{visual}</div>
+
+        <div
+          className={`flex-1 min-w-0 min-h-0 max-h-[55dvh] sm:max-h-[85dvh] overflow-y-auto rounded-2xl border bg-gradient-to-b via-stone-950/95 to-stone-950/95 p-4 sm:p-5 shadow-[0_20px_60px_rgba(0,0,0,0.7)] ${panelClassName}`}
+        >
+          {children}
         </div>
       </motion.div>
 
@@ -197,7 +221,7 @@ export default function CardInspector({ card, side, onClose }: CardInspectorProp
   );
 }
 
-function Stat({ icon, label, value, tone, extra }: { icon: React.ReactNode; label: string; value: number | string; tone?: 'up' | 'down'; extra?: string }) {
+export function Stat({ icon, label, value, tone, extra }: { icon: React.ReactNode; label: string; value: number | string; tone?: 'up' | 'down'; extra?: string }) {
   return (
     <div className="rounded-xl border border-white/10 bg-black/35 px-2.5 py-2">
       <div className="flex items-center gap-1.5 text-[10px] font-display tracking-wider uppercase text-stone-400">
@@ -216,7 +240,7 @@ function Stat({ icon, label, value, tone, extra }: { icon: React.ReactNode; labe
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-4">
       <h3 className="mb-1.5 text-[10px] sm:text-xs font-display tracking-[0.2em] uppercase text-amber-300/70">{title}</h3>
@@ -225,7 +249,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Ability({ icon: Icon, name, description, chips }: { icon: typeof Bug; name: string; description: string; chips: string[] }) {
+export function Ability({ icon: Icon, name, description, chips }: { icon: typeof Bug; name: string; description: string; chips: string[] }) {
   return (
     <div className="flex gap-2.5 rounded-xl border border-white/10 bg-black/30 p-2.5">
       <div className="shrink-0 w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-400/30 flex items-center justify-center">

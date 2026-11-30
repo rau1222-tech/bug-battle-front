@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { CARD_INSPECT_HOLD_MS, CardInstance } from '@/constants';
+import { CardInstance } from '@/constants';
+import { useLongPress } from '@/hooks/useLongPress';
 import CardFrame from './CardFrame';
 
 interface GameCardProps {
@@ -15,55 +15,14 @@ interface GameCardProps {
   inHand?: boolean;
 }
 
-const MOVE_TOLERANCE_PX = 8;
-
 export default function GameCard({ card, isOpponent = false, index = 0, disabled = false, selected = false, onSelect, onInspect, inHand = false }: GameCardProps) {
   const { definition } = card;
   const isProgramador = definition.tipo === 'programador';
 
-  const pressTimer = useRef<number | undefined>(undefined);
-  const pressStart = useRef<{ x: number; y: number } | null>(null);
-  const suppressClick = useRef(false);
-  useEffect(() => () => window.clearTimeout(pressTimer.current), []);
-
-  const clearPress = () => {
-    window.clearTimeout(pressTimer.current);
-    pressStart.current = null;
-  };
-
-  const pressHandlers = onInspect
-    ? {
-        onPointerDown: (e: React.PointerEvent) => {
-          if (e.pointerType === 'mouse' && e.button !== 0) return;
-          suppressClick.current = false;
-          pressStart.current = { x: e.clientX, y: e.clientY };
-          window.clearTimeout(pressTimer.current);
-          pressTimer.current = window.setTimeout(() => {
-            suppressClick.current = true;
-            pressStart.current = null;
-            onInspect(card);
-          }, CARD_INSPECT_HOLD_MS);
-        },
-        onPointerMove: (e: React.PointerEvent) => {
-          const s = pressStart.current;
-          if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) > MOVE_TOLERANCE_PX) clearPress();
-        },
-        onPointerUp: clearPress,
-        onPointerLeave: clearPress,
-        onPointerCancel: clearPress,
-        onContextMenu: (e: React.MouseEvent) => {
-          e.preventDefault();
-          clearPress();
-          onInspect(card);
-        },
-      }
-    : {};
+  const { handlers: pressHandlers, consumeClick } = useLongPress(onInspect ? () => onInspect(card) : undefined);
 
   const handleClick = () => {
-    if (suppressClick.current) {
-      suppressClick.current = false;
-      return;
-    }
+    if (consumeClick()) return;
     if (inHand && definition.tipo !== 'consumible') return; // Only consumibles can be clicked in hand
     if (!disabled && onSelect) {
       onSelect(card.instanceId);

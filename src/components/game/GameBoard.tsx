@@ -14,6 +14,7 @@ import ActionLog from './ActionLog';
 import { EndTurnButton, EnergyPanel, HudIconButton, OpponentHand, Scoreboard, TurnBanner } from './BoardHud';
 import BoardBackground from './BoardBackground';
 import CardInspector from './CardInspector';
+import BugInspector from './BugInspector';
 import SettingsDialog from '@/components/auth/SettingsDialog';
 import { useI18n } from '@/i18n';
 import { getSettings, updateSettings, useSettings } from '@/lib/settings';
@@ -113,6 +114,9 @@ export function GameBoardView({ game, onExit, playerId, playerName: playerNamePr
   const inspectAlly = useCallback((card: CardInstance) => setInspect({ card, side: 'ally' }), []);
   const inspectEnemy = useCallback((card: CardInstance) => setInspect({ card, side: 'enemy' }), []);
   const closeInspect = useCallback(() => setInspect(null), []);
+  const [inspectBug, setInspectBug] = useState(false);
+  const openBugInspect = useCallback(() => setInspectBug(true), []);
+  const closeBugInspect = useCallback(() => setInspectBug(false), []);
   useEffect(() => () => window.clearTimeout(pressRef.current?.timer), []);
 
   // Action log — one entry per message key, so repeated texts are still logged
@@ -627,7 +631,7 @@ export function GameBoardView({ game, onExit, playerId, playerName: playerNamePr
               <ActionLog entries={logEntries} />
             </div>
             <div data-drop-target="bug" className="relative z-10 flex items-center justify-center">
-              <BugCentral bugId={game.bugId} complexity={game.bugComplexity} maxComplexity={game.bugMaxComplexity} power={game.bugPower} bugState={game.bugState} id="bug-central" />
+              <BugCentral bugId={game.bugId} complexity={game.bugComplexity} maxComplexity={game.bugMaxComplexity} power={game.bugPower} bugState={game.bugState} id="bug-central" onInspect={openBugInspect} />
               {draggingConsumableTarget === 'bug' && (
                 <motion.div
                   initial={{ opacity: 0.3, scale: 0.92 }}
@@ -878,6 +882,16 @@ export function GameBoardView({ game, onExit, playerId, playerName: playerNamePr
             }
             side={inspect.side}
             onClose={closeInspect}
+          />
+        )}
+        {inspectBug && (
+          <BugInspector
+            key="bug-inspector"
+            bugId={game.bugId}
+            complexity={game.bugComplexity}
+            maxComplexity={game.bugMaxComplexity}
+            power={game.bugPower}
+            onClose={closeBugInspect}
           />
         )}
       </AnimatePresence>

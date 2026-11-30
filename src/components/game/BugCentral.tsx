@@ -3,9 +3,10 @@ import { BugState } from '@/hooks/useGameLogic';
 import { useRef, useEffect } from 'react';
 import { useI18n } from '@/i18n';
 import { BUG_RULES } from '@/game/onlineEngine';
+import { useLongPress } from '@/hooks/useLongPress';
 
 // Placeholder tint per Bug until each one has its own art
-const BUG_TINT: Record<string, string> = {
+export const BUG_TINT: Record<string, string> = {
   heisenbug: 'hue-rotate-180',
   'legacy-code': 'hue-rotate-60 saturate-50',
 };
@@ -17,10 +18,13 @@ interface BugCentralProps {
   power: number;
   bugState: BugState;
   id?: string;
+  /** Long press / right click opens the Bug detail view. */
+  onInspect?: () => void;
 }
 
-export default function BugCentral({ bugId, complexity, maxComplexity, power, bugState, id }: BugCentralProps) {
+export default function BugCentral({ bugId, complexity, maxComplexity, power, bugState, id, onInspect }: BugCentralProps) {
   const { t } = useI18n();
+  const { handlers: pressHandlers } = useLongPress(onInspect);
   const bugName = BUG_RULES.find((b) => b.id === bugId)?.nombre ?? 'Bug';
   const hpPercent = (complexity / maxComplexity) * 100;
   const explosionRef = useRef<HTMLVideoElement>(null);
@@ -33,7 +37,12 @@ export default function BugCentral({ bugId, complexity, maxComplexity, power, bu
   }, [bugState]);
 
   return (
-    <div id={id} className="flex flex-col items-center gap-1 sm:gap-1.5">
+    <div
+      id={id}
+      {...pressHandlers}
+      className="flex flex-col items-center gap-1 sm:gap-1.5 select-none"
+      style={{ WebkitTouchCallout: 'none' }}
+    >
       <motion.div
         className="relative flex items-center justify-center"
         style={{ width: 'var(--bug-size, 14rem)', height: 'var(--bug-size, 14rem)' }}
