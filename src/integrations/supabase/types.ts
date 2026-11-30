@@ -534,7 +534,8 @@ export type Database = {
           p_fecha_inicio: string
           p_titulo: string
         }
-
+        Returns: string
+      }
       finish_match_server: {
         Args: { p_match_id: string; p_winner: string }
         Returns: string

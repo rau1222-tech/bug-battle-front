@@ -5,10 +5,10 @@ import type { AiSetupStatus, LocalAiHealth } from '@/game/deckGenerator/contract
 import type { BannerChatRequest } from '@/game/bannerChat/contract';
 import { buildBannerChatRequest } from '@/game/bannerChat/facts';
 import type { Banner } from '@/lib/banners';
-import { loadConfig } from '../../local-ai/config';
-import { bannerChatWithModel, buildBannerChatPrompt } from '../../local-ai/bannerChat';
-import { OllamaError, type ChatJsonOptions, type OllamaClient } from '../../local-ai/ollama';
-import { createLocalAiServer } from '../../local-ai/server';
+import { loadConfig } from '../local-ai/config';
+import { bannerChatWithModel, buildBannerChatPrompt } from '../local-ai/bannerChat';
+import { OllamaError, type ChatJsonOptions, type OllamaClient } from '../local-ai/ollama';
+import { createLocalAiServer } from '../local-ai/server';
 
 const banner = (id: string, titulo: string, cards: [string, number][]): Banner => ({
   id,

@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "target": "ES2022",
+    "types": ["vitest/globals", "node", "@testing-library/jest-dom"]
+  },
+  "include": ["tests", "src/vite-env.d.ts"]
+}

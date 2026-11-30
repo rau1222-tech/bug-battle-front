@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, steps } from 'framer-motion';
 
 interface BackButtonProps {
   onClick: () => void;
@@ -44,7 +44,7 @@ export default function BackButton({ onClick, color = 'cyan' }: BackButtonProps)
       <span className={`font-mono text-xs tracking-wide ${scheme.cmd}`}>cd ..</span>
       <motion.span
         animate={{ opacity: [1, 0] }}
-        transition={{ duration: 0.8, repeat: Infinity, ease: 'steps(2)' }}
+        transition={{ duration: 0.8, repeat: Infinity, ease: steps(2) }}
         className={`inline-block w-[6px] h-3.5 ${scheme.cursor} bg-current opacity-60 ml-0.5`}
       />
     </motion.button>

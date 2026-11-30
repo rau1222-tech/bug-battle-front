@@ -4,10 +4,10 @@ import { CARD_DEFINITIONS } from '@/constants';
 import { buildDeckRequest } from '@/game/deckGenerator/deckRules';
 import { LocalAiError, callLocalAi, requestDeckGeneration } from '@/lib/localAiClient';
 import { DeckGenerateResponseSchema, type AiSetupStatus, type LocalAiHealth } from '@/game/deckGenerator/contract';
-import { loadConfig } from '../../local-ai/config';
-import { buildDeckPrompt, generateDeckWithModel } from '../../local-ai/decks';
-import { OllamaError, createOllamaClient, type FetchLike, type OllamaClient } from '../../local-ai/ollama';
-import { createLocalAiServer } from '../../local-ai/server';
+import { loadConfig } from '../local-ai/config';
+import { buildDeckPrompt, generateDeckWithModel } from '../local-ai/decks';
+import { OllamaError, createOllamaClient, type FetchLike, type OllamaClient } from '../local-ai/ollama';
+import { createLocalAiServer } from '../local-ai/server';
 
 const FULL = Object.fromEntries(CARD_DEFINITIONS.map((c) => [c.id, 2]));
 const request = buildDeckRequest(CARD_DEFINITIONS, FULL, { strategy: 'aggressive', seed: 3, deckSize: 20, maxCopies: 2, language: 'es' });

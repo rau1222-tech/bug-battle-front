@@ -5,10 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import type { ChildProcess } from 'node:child_process';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadConfig, type LocalAiConfig } from '../../local-ai/config';
-import type { OllamaClient } from '../../local-ai/ollama';
-import { OllamaRuntime, type RuntimeDeps } from '../../local-ai/runtime';
-import type { RuntimeAsset } from '../../local-ai/release';
+import { loadConfig, type LocalAiConfig } from '../local-ai/config';
+import type { OllamaClient } from '../local-ai/ollama';
+import { OllamaRuntime, type RuntimeDeps } from '../local-ai/runtime';
+import type { RuntimeAsset } from '../local-ai/release';
 
 const EXE = process.platform === 'win32' ? 'ollama.exe' : 'ollama';
 const CONTENT = Buffer.from('fake-ollama-archive-'.repeat(50));
@@ -132,7 +132,9 @@ function makeRuntime(overrides: RuntimeDeps = {}) {
 }
 
 const until = async (fn: () => boolean | Promise<boolean>) => {
-  for (let i = 0; i < 200; i++) {
+  // Time-based budget: a fixed number of polls is too short when the whole suite runs in parallel
+  const deadline = Date.now() + 4000;
+  while (Date.now() < deadline) {
     if (await fn()) return;
     await new Promise((r) => setTimeout(r, 5));
   }

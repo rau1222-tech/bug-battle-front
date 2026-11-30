@@ -85,8 +85,8 @@ src/
 │   ├── DeckEditorPage.tsx# Creación/edición de mazos
 │   ├── GachaPage.tsx     # Reclutar (apertura de sobres)
 │   └── NotFound.tsx      # Página 404
-├── routes.ts            # Constantes de rutas centralizadas
-└── test/                # Setup y tests de ejemplo
+└── routes.ts            # Constantes de rutas centralizadas
+tests/                   # Todos los tests unitarios/integración (Vitest) + setup.ts
 supabase/
 └── migrations/          # Esquema SQL, triggers, RLS y datos semilla
 local-ai/                # Servicio local de IA (Node) + Ollama gestionado; runtime/ y models/ no van a git
@@ -136,7 +136,7 @@ El juego está disponible en **español**, **inglés** y **francés**. El idioma
 - **Textos de la UI**: src/i18n/messages/<namespace>.ts contiene las tres traducciones de cada namespace. En componentes se usa const { t } = useI18n() y 	('namespace.clave', { param }); fuera de React, 	() de @/i18n.
 - **Cartas y habilidades**: cardName, cardDescription, skillName y skillDescription traducen las cartas integradas por id (messages/content.ts); las cartas sin traducción muestran el texto guardado.
 - **Mensajes de partida**: el motor (supabase/functions/_shared/engine.ts) emite msg/errorMsg estructurados (clave + parámetros) y sigue rellenando message/error en español para compatibilidad. El cliente los muestra en el idioma del jugador.
-- **Añadir textos**: añade la clave en es, en y r. src/test/i18n.test.ts comprueba que los tres idiomas tienen las mismas claves y placeholders.
+- **Añadir textos**: añade la clave en es, en y r. tests/i18n.test.ts comprueba que los tres idiomas tienen las mismas claves y placeholders.
 
 ---
 
@@ -491,7 +491,10 @@ Las variables de la IA local son opcionales; sus valores por defecto funcionan s
 ```bash
 bun run test         # Ejecución única
 bun run test:watch   # Modo watch
+bun run test:types   # Comprobar que los tests compilan (tsc)
 ```
+
+Todos los tests viven en la carpeta `tests/` de la raíz (no junto al código fuente).
 
 ### Tests E2E (Playwright)
 
