@@ -30,6 +30,15 @@ export interface CardTemplate {
 /** Imagen que se muestra si la carta no tiene una propia. */
 export const DEFAULT_CARD_IMAGE = defaultCardImage;
 
+/** Ilustraciones incluidas en el proyecto (public/assets/cards); se guardan en la carta como ruta, no en la base de datos. */
+export const CARD_PLACEHOLDER_IMAGES = {
+  cafeMaquina: '/assets/cards/cafe-maquina.svg',
+  consumible: '/assets/cards/consumible.svg',
+  qa: '/assets/cards/qa.svg',
+  arquitecto: '/assets/cards/arquitecto.svg',
+} as const;
+export type CardPlaceholderId = keyof typeof CARD_PLACEHOLDER_IMAGES;
+
 /** Devuelve la imagen de la carta, o la imagen por defecto si no tiene. */
 export function resolveCardImage(image?: string): string {
   if (!image || image.trim().length === 0) return DEFAULT_CARD_IMAGE;
@@ -117,6 +126,7 @@ export const CARD_DEFINITIONS: CardTemplate[] = [
     ataqueCoste: 1,
     corduraMax: 5,
     descripcion: 'Diseña la solución desde la raíz.',
+    image: CARD_PLACEHOLDER_IMAGES.arquitecto,
     audio: midDevAudio,
     habilidades: [[3, 3, 1, 1]],
   },
@@ -129,6 +139,7 @@ export const CARD_DEFINITIONS: CardTemplate[] = [
     ataqueCoste: 1,
     corduraMax: 2,
     descripcion: 'Devuelve una carta rival a su mano.',
+    image: CARD_PLACEHOLDER_IMAGES.qa,
     audio: midDevAudio,
     habilidades: [[4, 0, 2, 0]],
   },
@@ -141,6 +152,7 @@ export const CARD_DEFINITIONS: CardTemplate[] = [
     ataqueCoste: 1,
     corduraMax: 3,
     descripcion: 'Limpia la mesa del rival con autoridad.',
+    image: CARD_PLACEHOLDER_IMAGES.qa,
     audio: midDevAudio,
     habilidades: [[4, 0, 2, 0]],
   },
@@ -150,6 +162,7 @@ export const CARD_DEFINITIONS: CardTemplate[] = [
     tipo: 'consumible',
     coste: 1,
     descripcion: 'Restaura 3 de cordura a un aliado.',
+    image: CARD_PLACEHOLDER_IMAGES.cafeMaquina,
     habilidades: [[6, 3, 1, 0]],
   },
   {
@@ -158,6 +171,7 @@ export const CARD_DEFINITIONS: CardTemplate[] = [
     tipo: 'consumible',
     coste: 1,
     descripcion: '+1 potencia a un aliado por 1 turno.',
+    image: CARD_PLACEHOLDER_IMAGES.consumible,
     habilidades: [[7, 1, 1, 1]],
   },
   {
@@ -166,6 +180,7 @@ export const CARD_DEFINITIONS: CardTemplate[] = [
     tipo: 'consumible',
     coste: 3,
     descripcion: '2 de daño directo al Bug.',
+    image: CARD_PLACEHOLDER_IMAGES.consumible,
     habilidades: [[8, 2, 3, 0]],
   },
 ];

@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e3c4a"/>
+      <stop offset="1" stop-color="#17212b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#46f0e6" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#46f0e6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.5" r="0.75">
+      <stop offset="0.6" stop-color="#05090d" stop-opacity="0"/>
+      <stop offset="1" stop-color="#05090d" stop-opacity="0.75"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#36424f"/>
+      <stop offset="0.5" stop-color="#252e39"/>
+      <stop offset="1" stop-color="#181f27"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5ef2e6" stop-opacity="0.35"/>
+      <stop offset="0.22" stop-color="#5ef2e6" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#103d44"/>
+      <stop offset="1" stop-color="#081f24"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx="0.5" cy="0" r="1">
+      <stop offset="0" stop-color="#5ef2e6" stop-opacity="0.5"/>
+      <stop offset="0.75" stop-color="#5ef2e6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c3cfd5"/>
+      <stop offset="0.45" stop-color="#f4f1ea"/>
+      <stop offset="1" stop-color="#a9b6bd"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Office wall -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <path d="M0 0H512V26L64 56L0 50Z" fill="#16202a"/>
+  <path d="M0 64L44 72V322L0 342Z" fill="#222e39"/>
+  <path d="M12 150L30 178L12 206" fill="none" stroke="#3a4a58" stroke-width="6" stroke-linejoin="round"/>
+  <g fill="none" stroke-linecap="round" stroke-width="6" opacity="0.6">
+    <path d="M396 74h84" stroke="#7b93a3"/>
+    <path d="M396 92h64" stroke="#7b93a3"/>
+    <path d="M410 116h18" stroke="#3fb6e9"/>
+    <path d="M436 116h40" stroke="#5fb0a8"/>
+    <path d="M410 134h30" stroke="#8a6bff"/>
+    <path d="M448 134h26" stroke="#7b93a3"/>
+    <path d="M396 158h50" stroke="#7b93a3"/>
+    <path d="M60 90h44" stroke="#7b93a3"/>
+    <path d="M60 108h30" stroke="#5fb0a8"/>
+    <path d="M98 108h22" stroke="#7b93a3"/>
+  </g>
+  <g fill="none" stroke="#5fb0a8" stroke-width="2.5" opacity="0.45">
+    <path d="M384 60V330H500"/>
+    <circle cx="384" cy="56" r="5"/>
+    <circle cx="500" cy="330" r="5" fill="#5fb0a8"/>
+    <path d="M96 140V250H60"/>
+    <circle cx="56" cy="250" r="5"/>
+  </g>
+  <circle cx="256" cy="290" r="250" fill="url(#glow)"/>
+
+  <!-- Floor -->
+  <rect y="468" width="512" height="44" fill="#10161d"/>
+  <ellipse cx="256" cy="482" rx="150" ry="14" fill="#04070a" opacity="0.6"/>
+
+  <!-- Sticky note -->
+  <g transform="rotate(7 424 228)">
+    <rect x="396" y="200" width="58" height="56" fill="#f2cf5b"/>
+    <path d="M396 200h58v10h-58z" fill="#e3b93f"/>
+    <path d="M405 224h38M405 236h30M405 248h22" stroke="#8a6d1f" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Vending machine -->
+  <rect x="140" y="60" width="232" height="420" rx="16" fill="url(#body)" stroke="#45525f" stroke-width="3"/>
+  <rect x="140" y="60" width="232" height="420" rx="16" fill="url(#rim)"/>
+  <rect x="160" y="80" width="192" height="46" rx="8" fill="#0b131a"/>
+  <text x="256" y="111" text-anchor="middle" font-family="Consolas, 'Courier New', monospace" font-size="22" font-weight="700" fill="#5ef2e6" filter="url(#soft)">COFFEE.exe</text>
+
+  <rect x="160" y="140" width="120" height="84" rx="6" fill="url(#screen)" stroke="#1e5560" stroke-width="2"/>
+  <g stroke-linecap="round" stroke-width="5" filter="url(#soft)">
+    <path d="M172 158h30" stroke="#5ef2e6"/>
+    <path d="M210 158h40" stroke="#7b93a3"/>
+    <path d="M182 174h24" stroke="#8a6bff"/>
+    <path d="M214 174h32" stroke="#4fd98f"/>
+    <path d="M182 190h46" stroke="#3fb6e9"/>
+    <path d="M236 190h14" stroke="#4fd98f"/>
+    <path d="M172 206h22" stroke="#7b93a3"/>
+  </g>
+  <rect x="200" y="200" width="8" height="12" fill="#5ef2e6" opacity="0.9"/>
+
+  <rect x="294" y="142" width="56" height="16" rx="4" fill="#3fb6e9"/>
+  <rect x="294" y="166" width="56" height="16" rx="4" fill="#4fd98f"/>
+  <rect x="294" y="190" width="56" height="16" rx="4" fill="#8a6bff"/>
+  <rect x="314" y="216" width="16" height="30" rx="3" fill="#0b131a" stroke="#55626f" stroke-width="2"/>
+
+  <g fill="#1a222b" stroke="#3a4652" stroke-width="2">
+    <rect x="160" y="238" width="34" height="28" rx="5"/>
+    <rect x="203" y="238" width="34" height="28" rx="5"/>
+    <rect x="246" y="238" width="34" height="28" rx="5"/>
+  </g>
+  <circle cx="177" cy="252" r="4" fill="#5ef2e6"/>
+  <circle cx="220" cy="252" r="4" fill="#3a4652"/>
+  <circle cx="263" cy="252" r="4" fill="#3a4652"/>
+
+  <!-- Dispenser -->
+  <rect x="180" y="298" width="152" height="140" rx="10" fill="#070b10" stroke="#3a4652" stroke-width="3"/>
+  <rect x="182" y="300" width="148" height="136" rx="9" fill="url(#lamp)"/>
+  <path d="M240 300h32v16l-6 8h-20l-6-8z" fill="#55626f"/>
+  <rect x="253" y="324" width="6" height="38" rx="3" fill="#7a4526"/>
+  <g fill="none" stroke="#e6f6f8" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round">
+    <path d="M232 354c-8-10 8-16 0-28"/>
+    <path d="M280 354c8-10-8-16 0-28"/>
+  </g>
+  <path d="M222 360h68l-7 70h-54z" fill="url(#cup)"/>
+  <ellipse cx="256" cy="360" rx="34" ry="7" fill="#e8edf0"/>
+  <ellipse cx="256" cy="361" rx="29" ry="5" fill="#5b3219"/>
+  <path d="M226 386h60l-2.4 22h-55.2z" fill="#2c7f86"/>
+  <text x="256" y="403" text-anchor="middle" font-family="Consolas, 'Courier New', monospace" font-size="15" font-weight="700" fill="#e8fdfb">&lt;/&gt;</text>
+  <rect x="196" y="430" width="120" height="6" rx="2" fill="#3a4652"/>
+
+  <rect x="160" y="448" width="192" height="20" rx="4" fill="#0f151b"/>
+  <path d="M176 458h160" stroke="#2b3540" stroke-width="3" stroke-dasharray="14 8"/>
+
+  <rect width="512" height="512" fill="url(#vignette)"/>
+</svg>

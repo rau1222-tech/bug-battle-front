@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e3c4a"/>
+      <stop offset="1" stop-color="#17212b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#46f0e6" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#46f0e6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.5" r="0.75">
+      <stop offset="0.6" stop-color="#05090d" stop-opacity="0"/>
+      <stop offset="1" stop-color="#05090d" stop-opacity="0.75"/>
+    </radialGradient>
+    <linearGradient id="can" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22184a"/>
+      <stop offset="0.45" stop-color="#5a45c4"/>
+      <stop offset="1" stop-color="#1d1540"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#5ef2e6" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#5ef2e6" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="hexFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5ef2e6" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#3fb6e9" stop-opacity="0.08"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Office wall -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <path d="M0 0H512V26L64 56L0 50Z" fill="#16202a"/>
+  <path d="M0 64L44 72V322L0 342Z" fill="#222e39"/>
+  <path d="M12 150L30 178L12 206" fill="none" stroke="#3a4a58" stroke-width="6" stroke-linejoin="round"/>
+  <g fill="none" stroke-linecap="round" stroke-width="6" opacity="0.6">
+    <path d="M70 86h70" stroke="#7b93a3"/>
+    <path d="M70 104h46" stroke="#7b93a3"/>
+    <path d="M84 128h22" stroke="#3fb6e9"/>
+    <path d="M114 128h36" stroke="#5fb0a8"/>
+    <path d="M84 146h30" stroke="#8a6bff"/>
+    <path d="M70 170h56" stroke="#7b93a3"/>
+    <path d="M420 70h62" stroke="#7b93a3"/>
+    <path d="M420 88h40" stroke="#5fb0a8"/>
+    <path d="M434 106h44" stroke="#7b93a3"/>
+  </g>
+  <text x="100" y="236" font-family="Consolas, 'Courier New', monospace" font-size="40" fill="#3a4a58" opacity="0.8">&lt;/&gt;</text>
+  <g fill="none" stroke="#5fb0a8" stroke-width="2.5" opacity="0.45">
+    <path d="M470 130V300H400"/>
+    <circle cx="470" cy="126" r="5"/>
+    <circle cx="396" cy="300" r="5" fill="#5fb0a8"/>
+  </g>
+  <circle cx="300" cy="260" r="250" fill="url(#glow)"/>
+
+  <!-- Desk -->
+  <path d="M0 380L512 360V512H0Z" fill="#1b252f"/>
+  <path d="M0 380L512 360" stroke="#3c4c5a" stroke-width="4"/>
+  <ellipse cx="300" cy="400" rx="220" ry="34" fill="#46f0e6" opacity="0.08"/>
+
+  <!-- Holographic power-up -->
+  <ellipse cx="330" cy="374" rx="46" ry="11" fill="#2b3946"/>
+  <ellipse cx="330" cy="371" rx="34" ry="7" fill="none" stroke="#5ef2e6" stroke-width="3" filter="url(#soft)"/>
+  <path d="M298 370L266 262H394L362 370Z" fill="url(#beam)"/>
+  <polygon points="330,132 401,173 401,255 330,296 259,255 259,173" fill="#0e2731" stroke="#5ef2e6" stroke-width="6" stroke-linejoin="round" filter="url(#soft)"/>
+  <polygon points="330,154 382,184 382,244 330,274 278,244 278,184" fill="url(#hexFill)"/>
+  <path d="M330 178v80M290 218h80" stroke="#e8fdfb" stroke-width="18" stroke-linecap="round" filter="url(#soft)"/>
+
+  <!-- Energy drink -->
+  <ellipse cx="150" cy="398" rx="44" ry="9" fill="#04070a" opacity="0.6"/>
+  <path d="M112 228Q112 214 126 212H174Q188 214 188 228V382Q188 396 174 398H126Q112 396 112 382Z" fill="url(#can)"/>
+  <ellipse cx="150" cy="214" rx="37" ry="9" fill="#b7c3cc"/>
+  <ellipse cx="150" cy="214" rx="29" ry="6" fill="#8796a3"/>
+  <rect x="140" y="209" width="20" height="6" rx="3" fill="#d7e0e6"/>
+  <path d="M158 258L134 310H150L142 352L172 294H156L166 258Z" fill="#5ef2e6" filter="url(#soft)"/>
+  <rect x="112" y="362" width="76" height="8" fill="#4fd98f"/>
+  <rect x="122" y="228" width="8" height="150" rx="4" fill="#ffffff" opacity="0.18"/>
+
+  <!-- Painkiller capsule -->
+  <g transform="rotate(22 232 436)">
+    <rect x="202" y="424" width="60" height="24" rx="12" fill="#e8edf0"/>
+    <path d="M232 424h18a12 12 0 0 1 0 24h-18z" fill="#e0525a"/>
+    <rect x="210" y="428" width="34" height="5" rx="2.5" fill="#ffffff" opacity="0.6"/>
+  </g>
+
+  <!-- USB stick -->
+  <g transform="rotate(-16 430 424)">
+    <rect x="386" y="410" width="80" height="30" rx="6" fill="#2b3946"/>
+    <rect x="466" y="416" width="22" height="18" fill="#b7c3cc"/>
+    <rect x="472" y="420" width="5" height="4" fill="#2b3946"/>
+    <rect x="472" y="427" width="5" height="4" fill="#2b3946"/>
+    <rect x="396" y="420" width="30" height="10" rx="2" fill="#4fd98f" filter="url(#soft)"/>
+  </g>
+
+  <!-- Sparkles -->
+  <g fill="#e8fdfb" filter="url(#soft)">
+    <path d="M430 128l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+    <path d="M236 150l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>
+    <path d="M446 300l2.5 8 8 2.5-8 2.5-2.5 8-2.5-8-8-2.5 8-2.5z" fill="#5ef2e6"/>
+    <path d="M214 300l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#8a6bff"/>
+  </g>
+
+  <rect width="512" height="512" fill="url(#vignette)"/>
+</svg>

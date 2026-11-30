@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CardCreatorScreen from '@/components/cards/CardCreatorScreen';
 import CardPreview from '@/components/cards/CardPreview';
 import SkillConfigurator from '@/components/cards/SkillConfigurator';
-import { SKILLS, type CardTemplate } from '@/constants';
+import { CARD_PLACEHOLDER_IMAGES, SKILLS, type CardTemplate } from '@/constants';
 import type { SkillConfigInput } from '@/hooks/useCardCreate';
 import { makeTranslator } from '@/i18n';
 
@@ -223,6 +223,18 @@ describe('CardCreatorScreen', () => {
     submit();
     await waitFor(() => expect(hook.createCard).toHaveBeenCalled());
     expect(hook.createCard.mock.calls[0][0]).toMatchObject({ tipo: 'consumible', potencia: undefined, ataqueCoste: undefined, corduraMax: undefined, imageUrl: undefined, imageFile: file });
+  });
+
+  it('picks one of the project images from the gallery', async () => {
+    renderScreen();
+    fireEvent.change(field(t('cards.name')), { target: { value: 'Café' } });
+    fireEvent.click(screen.getByRole('button', { name: t('cards.gallery') }));
+    const coffee = screen.getByRole('button', { name: new RegExp(t('cards.placeholder.cafeMaquina')) });
+    fireEvent.click(coffee);
+    expect(coffee).toHaveAttribute('aria-pressed', 'true');
+    submit();
+    await waitFor(() => expect(hook.createCard).toHaveBeenCalled());
+    expect(hook.createCard.mock.calls[0][0]).toMatchObject({ imageUrl: CARD_PLACEHOLDER_IMAGES.cafeMaquina, imageFile: null });
   });
 
   it('shows the error message and keeps the form when creation fails', async () => {

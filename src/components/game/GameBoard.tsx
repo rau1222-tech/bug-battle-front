@@ -4,7 +4,7 @@ import { DoorOpen, Settings as SettingsIcon, Volume2, VolumeX } from 'lucide-rea
 import { useGameLogic, type GameController } from '@/hooks/useGameLogic';
 import { useGameStats } from '@/hooks/useGameStats';
 import { useCards } from '@/hooks/useCards';
-import { SKILLS, CARD_DEFINITIONS, CARD_INSPECT_HOLD_MS, calcularPotenciaReal, type CardInstance, type CardTemplate } from '@/constants';
+import { SKILLS, CARD_INSPECT_HOLD_MS, calcularPotenciaReal, type CardInstance, type CardTemplate } from '@/constants';
 import { MAX_ROUNDS, MAX_ROUND_TURNS } from '@/game/onlineEngine';
 import BugCentral from './BugCentral';
 import GameCard from './GameCard';
@@ -17,7 +17,8 @@ import CardInspector from './CardInspector';
 import BugInspector from './BugInspector';
 import SettingsDialog from '@/components/auth/SettingsDialog';
 import { useI18n } from '@/i18n';
-import { getSettings, updateSettings, useSettings } from '@/lib/settings';
+import { updateSettings, useSettings } from '@/lib/settings';
+import { playSfx } from '@/lib/sfx';
 
 interface GameBoardProps {
   onExit: () => void;
@@ -36,7 +37,7 @@ type SelectionPhase =
 
 type ConsumableDropTarget = 'bug' | 'carta_aliada' | 'carta_enemiga';
 
-const AUDIO_BY_CARD = new Map(CARD_DEFINITIONS.map((d) => [d.id, d.audio]));
+const tableCordura = (table: (CardInstance | null)[]) => table.reduce((sum, c) => sum + (c?.cordura ?? 0), 0);
 /** Pointer travel that turns a press on a hand card into a drag. */
 const DRAG_THRESHOLD_PX = 6;
 const ONLINE_REWARD = { win: 150, loss: 50 };
@@ -164,29 +165,54 @@ export function GameBoardView({ game, onExit, playerId, playerName: playerNamePr
   }, [game.turnDeadline]);
   const secondsLeft = game.turnDeadline === null ? null : Math.max(0, Math.ceil((game.turnDeadline - now) / 1000));
 
-  const playCardAudio = useCallback((audioSrc?: string) => {
-    if (!audioSrc) return;
-    const { soundEnabled, volume } = getSettings();
-    if (!soundEnabled || volume === 0) return;
-    const audio = new Audio(audioSrc);
-    audio.volume = volume;
-    const playPromise = audio.play();
-    if (playPromise) {
-      void playPromise.catch(() => {
-        // Ignore autoplay rejections and transient playback errors.
-      });
-    }
-  }, []);
-
-  // Sound only for actions the engine accepted (both sides)
-  const lastActionKeyRef = useRef(game.actionKey);
+  // Match start (also after a restart) and round change
+  const roundRef = useRef<number | null>(null);
   useEffect(() => {
+    const prev = roundRef.current;
+    roundRef.current = game.roundNumber;
+    if (prev === null || game.roundNumber < prev) playSfx('matchStart');
+    else if (game.roundNumber > prev) playSfx('roundChange');
+  }, [game.roundNumber]);
+
+  // Sounds only for actions the engine accepted (both sides)
+  const lastActionKeyRef = useRef(game.actionKey);
+  const boardRef = useRef({ player: 0, bot: 0, playerDeck: 0, botDeck: 0 });
+  useEffect(() => {
+    const before = boardRef.current;
+    boardRef.current = {
+      player: tableCordura(game.playerTable),
+      bot: tableCordura(game.botTable),
+      playerDeck: game.playerDeckCount,
+      botDeck: game.botDeckCount,
+    };
     if (lastActionKeyRef.current === game.actionKey) return;
     lastActionKeyRef.current = game.actionKey;
     const la = game.lastAction;
-    if (!la?.defId || (la.type !== 'PLACE_CARD' && la.type !== 'USE_CONSUMABLE')) return;
-    playCardAudio(AUDIO_BY_CARD.get(la.defId));
-  }, [game.actionKey, game.lastAction, playCardAudio]);
+    if (!la) return;
+    const ownTable = la.side === 'player' ? game.playerTable : game.botTable;
+    switch (la.type) {
+      case 'PLACE_CARD':
+        playSfx('cardPlay');
+        break;
+      case 'USE_CONSUMABLE':
+        playSfx('powerUp');
+        break;
+      case 'ATTACK_BUG':
+      case 'ATTACK_CARD':
+        playSfx('hit');
+        break;
+      case 'USE_SKILL':
+        playSfx(la.targetId && ownTable.some((c) => c?.instanceId === la.targetId) ? 'powerUp' : 'hit');
+        break;
+      case 'END_TURN': {
+        // The Bug counterattacks the side ending its turn; the other side draws
+        const after = boardRef.current;
+        if (after[la.side] < before[la.side]) playSfx('hit');
+        if (after.playerDeck < before.playerDeck || after.botDeck < before.botDeck) playSfx('cardDraw');
+        break;
+      }
+    }
+  }, [game.actionKey, game.lastAction, game.playerTable, game.botTable, game.playerDeckCount, game.botDeckCount]);
 
   const draggingCard = draggingCardId
     ? game.playerHand.find(c => c.instanceId === draggingCardId) ?? null

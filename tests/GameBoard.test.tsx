@@ -379,12 +379,26 @@ describe('GameBoardView — turn, round and exit', () => {
   it('plays the card sound for accepted placements only when sound is on', () => {
     const lastAction: LastAction = { side: 'p2', type: 'PLACE_CARD', cardId: 'e1', targetId: null, defId: 'mid-dev' };
     const { rerender } = setup({ foe: [card('mid-dev', 'e1')], patch: { lastAction } });
-    expect(play).not.toHaveBeenCalled();
+    const played = () => play.mock.contexts.map((a) => (a as HTMLAudioElement).src);
+    expect(played()).toEqual([expect.stringContaining('match-start')]);
+    play.mockClear();
     rerender({ version: 1 });
-    expect(play).toHaveBeenCalledTimes(1);
+    expect(played()).toEqual([expect.stringContaining('card-play')]);
     updateSettings({ soundEnabled: false });
     rerender({ version: 2 });
     expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays a hit for attacks and the round sound when the round changes', () => {
+    const lastAction: LastAction = { side: 'p1', type: 'ATTACK_BUG', cardId: 'a1', targetId: null, defId: 'mid-dev' };
+    const { rerender, state } = setup({ table: [card('mid-dev', 'a1')], patch: { lastAction } });
+    const played = () => play.mock.contexts.map((a) => (a as HTMLAudioElement).src);
+    play.mockClear();
+    rerender({ version: 1 });
+    expect(played()).toEqual([expect.stringContaining('hit')]);
+    play.mockClear();
+    rerender({ state: { ...state, roundNumber: 2 }, version: 1 });
+    expect(played()).toEqual([expect.stringContaining('round-change')]);
   });
 
   it('announces the round winner and advances to the next round', () => {

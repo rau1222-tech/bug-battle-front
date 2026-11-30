@@ -5,7 +5,7 @@ import { useCards } from '@/hooks/useCards';
 import { useCardCreate, type SkillConfigInput } from '@/hooks/useCardCreate';
 import { getRarity, RARITY_COLORS, RARITY_GACHA_WEIGHT, RARITY_LABELS, type Rarity } from '@/hooks/useCollection';
 import { useI18n } from '@/i18n';
-import type { CardTemplate, CardType } from '@/constants';
+import { CARD_PLACEHOLDER_IMAGES, resolveCardImage, type CardTemplate, type CardType } from '@/constants';
 import CardPreview from './CardPreview';
 import SkillConfigurator from './SkillConfigurator';
 
@@ -20,6 +20,15 @@ const EMPTY_SKILL: SkillConfigInput = {
   coste: 1,
   duracion: 0,
 };
+
+/** Empty src = default card art. */
+const GALLERY = [
+  { id: 'default', src: '' },
+  ...Object.entries(CARD_PLACEHOLDER_IMAGES).map(([id, src]) => ({ id, src })),
+];
+const isGalleryImage = (image?: string) => GALLERY.some((g) => g.src === (image ?? ''));
+
+type ImageMode = 'url' | 'gallery' | 'upload';
 
 export default function CardCreatorScreen({ onBack }: Props) {
   const { t, cardType, cardName } = useI18n();
@@ -39,7 +48,7 @@ export default function CardCreatorScreen({ onBack }: Props) {
   const [potencia, setPotencia] = useState(1);
   const [ataqueCoste, setAtaqueCoste] = useState(1);
   const [corduraMax, setCorduraMax] = useState(2);
-  const [imageMode, setImageMode] = useState<'url' | 'upload'>('url');
+  const [imageMode, setImageMode] = useState<ImageMode>('url');
   const [imageUrl, setImageUrl] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [habilidades, setHabilidades] = useState<SkillConfigInput[]>([]);
@@ -54,7 +63,7 @@ export default function CardCreatorScreen({ onBack }: Props) {
     corduraMax: tipo === 'consumible' ? undefined : corduraMax,
     descripcion,
     gachaPeso: RARITY_GACHA_WEIGHT[rareza],
-    image: imageMode === 'url' ? imageUrl : imageFile ? URL.createObjectURL(imageFile) : editing?.image,
+    image: imageMode !== 'upload' ? imageUrl : imageFile ? URL.createObjectURL(imageFile) : editing?.image,
     habilidades: habilidades
       .filter((h) => h.skillId !== null)
       .map((h) => [h.skillId as number, h.potencia, h.coste, h.duracion]),
@@ -96,7 +105,7 @@ export default function CardCreatorScreen({ onBack }: Props) {
     setPotencia(card.potencia ?? 1);
     setAtaqueCoste(card.ataqueCoste ?? 1);
     setCorduraMax(card.corduraMax ?? 2);
-    setImageMode('url');
+    setImageMode(card.image && isGalleryImage(card.image) ? 'gallery' : 'url');
     setImageUrl(card.image ?? '');
     setImageFile(null);
     setFileInputKey((k) => k + 1);
@@ -127,7 +136,7 @@ export default function CardCreatorScreen({ onBack }: Props) {
       corduraMax: tipo === 'consumible' ? undefined : corduraMax,
       descripcion,
       // Upload mode without a new file keeps the current image
-      imageUrl: imageMode === 'url' ? imageUrl : editing?.image,
+      imageUrl: imageMode !== 'upload' ? imageUrl : editing?.image,
       imageFile: imageMode === 'upload' ? imageFile : null,
       habilidades,
     };
@@ -295,6 +304,13 @@ export default function CardCreatorScreen({ onBack }: Props) {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setImageMode('gallery')}
+                  className={`px-2 py-1 rounded text-[10px] font-display tracking-wider border ${imageMode === 'gallery' ? 'bg-cyan-500/30 border-cyan-400/40 text-cyan-100' : 'bg-[hsl(220,15%,12%)] border-cyan-800/30 text-cyan-300/70'}`}
+                >
+                  {t('cards.gallery')}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setImageMode('upload')}
                   className={`px-2 py-1 rounded text-[10px] font-display tracking-wider border ${imageMode === 'upload' ? 'bg-cyan-500/30 border-cyan-400/40 text-cyan-100' : 'bg-[hsl(220,15%,12%)] border-cyan-800/30 text-cyan-300/70'}`}
                 >
@@ -302,7 +318,29 @@ export default function CardCreatorScreen({ onBack }: Props) {
                 </button>
               </div>
 
-              {imageMode === 'url' ? (
+              {imageMode === 'gallery' ? (
+                <div>
+                  <label className="block text-xs font-body text-cyan-200/80 mb-1">{t('cards.imageGallery')}</label>
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    {GALLERY.map(({ id, src }) => {
+                      const label = t(`cards.placeholder.${id}`);
+                      const selected = imageUrl === src;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setImageUrl(src)}
+                          aria-pressed={selected}
+                          className={`rounded overflow-hidden border-2 bg-[hsl(220,15%,12%)] text-left ${selected ? 'border-cyan-400' : 'border-transparent hover:border-cyan-700'}`}
+                        >
+                          <img src={resolveCardImage(src)} alt={label} className="w-full aspect-square object-cover" />
+                          <span className="block px-1 py-0.5 text-[10px] font-body text-cyan-100 truncate">{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : imageMode === 'url' ? (
                 <div>
                   <label className="block text-xs font-body text-cyan-200/80 mb-1">{t('cards.imageUrl')}</label>
                   <input
