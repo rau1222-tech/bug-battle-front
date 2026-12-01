@@ -113,6 +113,17 @@ describe('GachaScreen shop', () => {
     expect(within(pool()).queryByText(cardNameById('hotfix'))).not.toBeInTheDocument();
   });
 
+  it('keeps every card available when the banner contains more than six cards', () => {
+    const available = CARD_DEFINITIONS.slice(0, 7);
+    g.banners = [banner('large', 'Large pool', available.map((card) => [card.id, 1]))];
+    renderScreen();
+
+    expect(within(pool()).getAllByText(/%$/)).toHaveLength(7);
+    for (const card of available) {
+      expect(within(pool()).getByText(cardNameById(card.id))).toBeInTheDocument();
+    }
+  });
+
   it('blocks buying without enough gold', () => {
     g.coins = 150;
     renderScreen();

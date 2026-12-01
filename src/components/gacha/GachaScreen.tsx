@@ -294,7 +294,7 @@ export default function GachaScreen({ onBack }: Props) {
                         <p className="text-[10px] font-display uppercase tracking-widest text-purple-300/50 mb-2">
                           {t('gacha.bannerCards')}
                         </p>
-                        <div className="flex flex-col gap-1 sm:max-h-[50vh] sm:overflow-y-auto sm:pr-1">
+                        <div className="flex flex-col gap-1 max-h-[13.25rem] overflow-y-auto pr-1">
                           {[...selectedBanner.cards]
                             .sort((a, b) => b.pesoAparicion - a.pesoAparicion)
                             .map((bc) => {
@@ -304,7 +304,7 @@ export default function GachaScreen({ onBack }: Props) {
                               return (
                                 <div
                                   key={bc.cardId}
-                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[hsl(220,15%,12%)] border ${RARITY_COLORS[rarity]}`}
+                                  className={`flex h-8 shrink-0 items-center gap-2 px-2.5 py-1.5 rounded-md bg-[hsl(220,15%,12%)] border ${RARITY_COLORS[rarity]}`}
                                 >
                                   <span className="flex-1 min-w-0 text-[11px] font-display truncate">{def ? cardName(def) : cardNameById(bc.cardId)}</span>
                                   {maxed && (
