@@ -1,10 +1,14 @@
-// Bot-vs-bot balance simulation. Usage: npm run sim -- [games]
+// Bot-vs-bot balance simulation with the cards in the database. Usage: npm run sim -- [games]
+/// <reference types="vite/client" />
+import { createClient } from '@supabase/supabase-js';
 import {
   applyAction,
+  catalogFromRows,
   initMatch,
   matchWinner,
   mulberry32,
   other,
+  type CardCatalog,
   type MatchState,
   type Side,
 } from '../supabase/functions/_shared/engine';
@@ -14,6 +18,31 @@ import { BUILTIN_CARDS } from '../src/game/catalog';
 const GAMES = Number((globalThis as { process?: { argv: string[] } }).process?.argv[2] ?? 2000);
 const SIDES: Side[] = ['p1', 'p2'];
 
+async function loadCatalog(): Promise<CardCatalog> {
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  try {
+    if (!url || !key) throw new Error('faltan VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY en .env');
+    const db = createClient(url, key, { auth: { persistSession: false } });
+    const [cards, skills] = await Promise.all([
+      db.from('cards').select('id, nombre, tipo, potencia, coste, ataque_coste, cordura_max, descripcion'),
+      db.from('card_skills').select('card_id, skill_id, potencia, coste, duracion, orden'),
+    ]);
+    if (cards.error) throw new Error(cards.error.message);
+    if (skills.error) throw new Error(skills.error.message);
+    const catalog = catalogFromRows(cards.data ?? [], skills.data ?? []);
+    const skipped = (cards.data ?? []).filter((c) => !catalog[c.id]).map((c) => c.id);
+    if (Object.keys(catalog).length === 0) throw new Error('la base de datos no devolvió cartas jugables');
+    console.log(`Cartas cargadas de la base de datos: ${Object.keys(catalog).length}${skipped.length ? ` (descartadas por inválidas: ${skipped.join(', ')})` : ''}`);
+    return catalog;
+  } catch (e) {
+    console.warn(`No se pudieron cargar las cartas de la base de datos (${(e as Error).message}); usando las cartas locales.`);
+    return BUILTIN_CARDS;
+  }
+}
+
+const CATALOG = await loadCatalog();
+
 interface RoundStat { bug: string; round: number; turns: number; starterWon: boolean; byLimit: boolean; winnerDmg: number; loserDmg: number }
 
 const rounds: RoundStat[] = [];
@@ -22,7 +51,7 @@ const dmgByOwnTurn: number[][] = [];
 let leftover = 0, endTurns = 0, cappedTurns = 0, counterKills = 0, matchesR1Decides = 0, matches = 0;
 
 for (let seed = 1; seed <= GAMES; seed++) {
-  let s: MatchState = initMatch(seed, { p1: randomBotDeck(BUILTIN_CARDS, mulberry32(seed * 2 + 1)), p2: randomBotDeck(BUILTIN_CARDS, mulberry32(seed * 2 + 2)) }, { p1: 'A', p2: 'B' }, BUILTIN_CARDS);
+  let s: MatchState = initMatch(seed, { p1: randomBotDeck(CATALOG, mulberry32(seed * 2 + 1)), p2: randomBotDeck(CATALOG, mulberry32(seed * 2 + 2)) }, { p1: 'A', p2: 'B' }, CATALOG);
   let played: Record<Side, Map<string, number>> = { p1: new Map(), p2: new Map() };
   let seen: Record<Side, Set<string>> = { p1: new Set(), p2: new Set() };
   let turnStartDmg = 0;
@@ -97,7 +126,7 @@ function skillEdge(games: number): number {
   let wins = 0;
   for (let seed = 1; seed <= games; seed++) {
     const careful: Side = seed % 2 ? 'p1' : 'p2';
-    let s = initMatch(seed + 100000, { p1: randomBotDeck(BUILTIN_CARDS, mulberry32(seed * 3)), p2: randomBotDeck(BUILTIN_CARDS, mulberry32(seed * 3 + 1)) }, { p1: 'A', p2: 'B' }, BUILTIN_CARDS);
+    let s = initMatch(seed + 100000, { p1: randomBotDeck(CATALOG, mulberry32(seed * 3)), p2: randomBotDeck(CATALOG, mulberry32(seed * 3 + 1)) }, { p1: 'A', p2: 'B' }, CATALOG);
     for (let i = 0; i < 5000 && s.gamePhase !== 'game-over'; i++) {
       const actor = s.gamePhase === 'round-end' ? 'p1' : s.turn;
       s = applyAction(s, botNextAction(s, actor, { careful: actor === careful })).state;

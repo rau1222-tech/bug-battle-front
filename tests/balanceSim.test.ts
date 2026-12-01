@@ -4,17 +4,22 @@ const originalArgv = [...process.argv];
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   process.argv.splice(0, process.argv.length, ...originalArgv);
 });
 
 describe('scripts/balance-sim.ts', () => {
   it('simulates the requested number of bot games and prints the summary tables', async () => {
     process.argv.splice(2, process.argv.length - 2, '6');
+    // Without credentials the script falls back to the built-in cards (no network in tests).
+    vi.stubEnv('VITE_SUPABASE_URL', '');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const table = vi.spyOn(console, 'table').mockImplementation(() => {});
 
     await import('../scripts/balance-sim');
 
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('usando las cartas locales'));
     const logs = log.mock.calls.map((c) => String(c[0]));
     const header = logs.find((l) => l.includes('partidas bot vs bot'));
     expect(header).toMatch(/== 6 partidas bot vs bot, \d+ rondas ==/);
