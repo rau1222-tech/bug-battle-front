@@ -1,5 +1,9 @@
 import type { Effect } from './effects';
 import defaultCardImage from '@/assets/cards/default-card.png';
+import cafeMaquinaImage from '@/assets/cards/cafe-maquina.svg';
+import consumibleImage from '@/assets/cards/consumible.svg';
+import qaImage from '@/assets/cards/qa.svg';
+import arquitectoImage from '@/assets/cards/arquitecto.svg';
 import midDevAudio from '@/assets/audio/mid-dev.mp3';
 
 /** Tipos de carta: los programadores atacan al Bug, los QA a cartas rivales y los consumibles se usan desde la mano. */
@@ -30,12 +34,12 @@ export interface CardTemplate {
 /** Imagen que se muestra si la carta no tiene una propia. */
 export const DEFAULT_CARD_IMAGE = defaultCardImage;
 
-/** Ilustraciones incluidas en el proyecto (public/assets/cards); se guardan en la carta como ruta, no en la base de datos. */
+/** Ilustraciones incluidas en el proyecto; se guardan en la carta como ruta, no en la base de datos. */
 export const CARD_PLACEHOLDER_IMAGES = {
-  cafeMaquina: '/assets/cards/cafe-maquina.svg',
-  consumible: '/assets/cards/consumible.svg',
-  qa: '/assets/cards/qa.svg',
-  arquitecto: '/assets/cards/arquitecto.svg',
+  cafeMaquina: cafeMaquinaImage,
+  consumible: consumibleImage,
+  qa: qaImage,
+  arquitecto: arquitectoImage,
 } as const;
 export type CardPlaceholderId = keyof typeof CARD_PLACEHOLDER_IMAGES;
 
