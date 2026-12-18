@@ -1,0 +1,10 @@
+name = "bug-battle-front"
+compatibility_date = "2026-12-18"
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
+
+[[routes]]
+pattern = "bugbattle.eldeditor.men"
+custom_domain = true
